@@ -1,0 +1,17 @@
+name: Compose
+on: { push: { branches: [compose-2025] } }
+permissions: { contents: read }
+jobs:
+  compose:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: Payroll } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { global-json-file: Payroll/global.json }
+      - run: echo "SA_PASSWORD=${{ secrets.CI_SA_PASSWORD }}" > .env
+      - run: docker compose version && docker compose up --build -d --wait web
+      - run: docker compose ps -a && dotnet run tools/docker-check.cs
+      - if: failure()
+        run: docker compose ps -a; docker compose logs --tail 60
