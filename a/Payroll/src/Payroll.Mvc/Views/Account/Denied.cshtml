@@ -1,0 +1,8 @@
+@{
+    ViewData["Title"] = "Not allowed";
+}
+
+<h1>Not allowed</h1>
+<p>You are signed in as <strong>@User.Identity?.Name</strong>, and this page
+    is not for your role. If you need it, ask the payroll administrator.</p>
+<p><a asp-controller="Home" asp-action="Index">Back to the home page</a></p>

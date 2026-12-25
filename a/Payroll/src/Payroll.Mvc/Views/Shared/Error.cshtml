@@ -1,0 +1,13 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+
+<h1>Something went wrong</h1>
+<p>It is our mistake, not yours. What you did may not have been saved.
+    Try once more. If it happens again, tell the IT desk.</p>
+@if (Model.ShowRequestId)
+{
+    <p>Give them this number: <code>@Model.RequestId</code></p>
+}
+<p><a asp-controller="Home" asp-action="Index">Back to the home page</a></p>

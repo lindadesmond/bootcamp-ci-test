@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Payroll.Domain\Payroll.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PDF. Its Community licence is free only for some users: see README -->
+    <PackageReference Include="QuestPDF" Version="2026.9.1" />
+    <!-- Excel files, without Excel (MIT licence) -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

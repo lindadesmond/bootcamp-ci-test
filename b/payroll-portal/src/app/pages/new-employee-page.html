@@ -1,0 +1,103 @@
+<h1>Add an employee</h1>
+
+<form class="boxes" [formGroup]="form" (ngSubmit)="save()">
+  <div class="pair">
+    <label>Staff id
+      <input id="staff-id" formControlName="staffId" autocomplete="off"
+             aria-describedby="staff-id-error" />
+      <app-field-error id="staff-id-error"
+                       [control]="form.controls.staffId" />
+    </label>
+    <label>First day
+      <input id="hire-date" type="date" formControlName="hireDate"
+             aria-describedby="hire-date-error" />
+      <app-field-error id="hire-date-error"
+                       [control]="form.controls.hireDate" />
+    </label>
+  </div>
+  <label>Name
+    <input id="name" formControlName="name" autocomplete="off"
+           aria-describedby="name-error" />
+    <app-field-error id="name-error" [control]="form.controls.name" />
+  </label>
+  <div class="pair">
+    <label>Department
+      <select id="department" formControlName="department"
+              aria-describedby="department-error">
+        <option value="">Choose one</option>
+        @for (d of departments.value(); track d) {
+          <option [value]="d">{{ d }}</option>
+        }
+      </select>
+      <app-field-error id="department-error"
+                       [control]="form.controls.department" />
+    </label>
+    <label>Annual rent (₦)
+      <input id="annual-rent" type="number" formControlName="annualRent"
+             aria-describedby="rent-error" />
+      <app-field-error id="rent-error"
+                       [control]="form.controls.annualRent" />
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>How are they paid?</legend>
+    <label class="tick">
+      <input type="radio" id="salaried" formControlName="kind"
+             value="Salaried" /> A salary, each month
+    </label>
+    <label class="tick">
+      <input type="radio" id="daily" formControlName="kind"
+             value="Daily" /> By the day
+    </label>
+    @if (form.controls.salary.enabled) {
+      <!-- A group inside the form: these names belong to `salary` -->
+      <div class="pair" formGroupName="salary" id="salary">
+        <label>Basic (₦ a month)
+          <input id="basic" type="number" formControlName="basic"
+                 aria-describedby="basic-error" />
+          <app-field-error id="basic-error"
+                           [control]="form.controls.salary.controls.basic" />
+        </label>
+        <label>Housing
+          <input id="housing" type="number" formControlName="housing"
+                 aria-describedby="housing-error" />
+          <app-field-error id="housing-error"
+                           [control]="form.controls.salary.controls.housing" />
+        </label>
+        <label>Transport
+          <input id="transport" type="number" formControlName="transport"
+                 aria-describedby="transport-error" />
+          <app-field-error id="transport-error"
+                           [control]="form.controls.salary.controls.transport" />
+        </label>
+        <label>Other
+          <input id="other" type="number" formControlName="other"
+                 aria-describedby="other-error" />
+          <app-field-error id="other-error"
+                           [control]="form.controls.salary.controls.other" />
+        </label>
+        <label class="tick">
+          <input type="checkbox" id="nhf" formControlName="joinsNhf" />
+          Joins the National Housing Fund
+        </label>
+      </div>
+      <app-field-error id="salary-error" [control]="form.controls.salary" />
+    } @else {
+      <label>Daily rate (₦)
+        <input id="daily-rate" type="number" formControlName="dailyRate"
+               aria-describedby="rate-error" />
+        <app-field-error id="rate-error"
+                         [control]="form.controls.dailyRate" />
+      </label>
+    }
+  </fieldset>
+
+  @if (error(); as problem) {
+    <app-problem-message [error]="problem" />
+  }
+  <p class="actions">
+    <button type="submit" [disabled]="busy()">Add</button>
+    <a routerLink="/employees">Cancel</a>
+  </p>
+</form>

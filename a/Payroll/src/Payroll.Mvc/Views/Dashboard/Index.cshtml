@@ -1,0 +1,39 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" />
+}
+
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <h1 class="me-auto mb-0">Payroll dashboard</h1>
+    @* A real form: without JavaScript the button loads the whole page.
+       dashboard.js hides the button and changes only #month-panel *@
+    <form asp-action="Index" method="get" class="d-flex align-items-end gap-2">
+        <label for="month" class="form-label mb-0">Month</label>
+        <select id="month" name="month" class="form-select w-auto">
+            @foreach (string m in Model.Months)
+            {
+                <option selected="@(m == Model.Month)">@m</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary" data-no-js>Show</button>
+    </form>
+    @* Week 14: the totals are kept for five minutes. A POST: the tag helper
+       adds the anti-forgery token, and dashboard.js sends it in a header *@
+    <form asp-action="Refresh" method="post" id="refresh">
+        <button type="submit" class="btn btn-outline-secondary">Refresh</button>
+    </form>
+</div>
+
+<div id="message-area" class="text-danger" role="alert"></div>
+<div id="month-panel" aria-live="polite">
+    <partial name="_Month" model="Model" />
+</div>
+
+@section Scripts {
+    <script src="~/lib/datatables/js/dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js"></script>
+    <script type="module" src="~/js/dashboard.js" asp-append-version="true"></script>
+}

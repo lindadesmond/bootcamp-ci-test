@@ -1,0 +1,59 @@
+name: IIS
+on: { push: { branches: [iis] } }
+permissions: { contents: read }
+concurrency: { group: iis, cancel-in-progress: true }
+jobs:
+  pack:
+    strategy: { matrix: { include: [ {t: a, app: Mvc, v: v1.2.0}, {t: b, app: Web, v: v2.1.0} ] } }
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 11.0.x }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: |
+          V=${{ matrix.v }}; mkdir -p out/release; cd ${{ matrix.t }}
+          dotnet publish Payroll/src/Payroll.${{ matrix.app }} -c Release -o ../out/web -p:Version=${V#v}
+          dotnet publish Payroll/src/Payroll.Cli -c Release -o ../out/cli -p:Version=${V#v}
+          if [ -d payroll-portal ]; then (cd payroll-portal && npm ci && npx ng build && cd dist/payroll-portal/browser && zip -qr "$GITHUB_WORKSPACE/out/release/payroll-portal-$V.zip" .); fi
+          cd ../out; (cd web && zip -qr ../release/payroll-web-$V.zip .); (cd cli && zip -qr ../release/payroll-cli-$V.zip .)
+          cd release && sha256sum -- *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: "rel-${{ matrix.t }}", path: out/release }
+  iis:
+    needs: pack
+    strategy: { fail-fast: false, matrix: { include: [ {t: a, old: v1.0.0, new: v1.2.0}, {t: b, old: v2.0.0, new: v2.1.0} ] } }
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}", PAYROLL_SQL: '.\SQLEXPRESS', OLD: "${{ matrix.old }}", NEW: "${{ matrix.new }}", T: "${{ matrix.t }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: "rel-${{ matrix.t }}", path: 'C:\dl\new' }
+      - run: gh release download $env:OLD --dir C:\dl\old -R $env:GITHUB_REPOSITORY
+      - name: SQL Server Express
+        run: choco install sql-server-express -y --no-progress | Select-Object -Last 6
+      - name: Before
+        shell: powershell
+        run: |
+          Get-WindowsFeature Web-Server, Web-Mgmt-Console, Web-Scripting-Tools | Format-Table Name, InstallState
+          Test-Path "$env:ProgramFiles\IIS\Asp.Net Core Module\V2\aspnetcorev2.dll"
+          Test-Path "$env:windir\system32\inetsrv\rewrite.dll"
+          Get-ChildItem Cert:\LocalMachine\My | Format-Table Subject
+          try { .\server\setup.ps1 -Step 1 } catch { "STEP1: $_" }
+      - name: Hosting Bundle and URL Rewrite
+        shell: powershell
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest https://dotnet.microsoft.com/permalink/dotnetcore-current-windows-runtime-bundle-installer -OutFile C:\dl\hosting.exe
+          (Get-Item C:\dl\hosting.exe).VersionInfo.ProductVersion
+          (Get-AuthenticodeSignature C:\dl\hosting.exe).SignerCertificate.Subject
+          Start-Process C:\dl\hosting.exe '/install /quiet /norestart' -Wait
+          Invoke-WebRequest https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi -OutFile C:\dl\rewrite.msi
+          net stop was /y; net start w3svc
+          .\server\setup.ps1 -Step 1
+      - name: Walk
+        shell: powershell
+        run: .\server\walk.ps1

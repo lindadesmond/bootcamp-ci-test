@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Payroll.Domain\Payroll.Domain.csproj" />
+    <ProjectReference Include="..\Payroll.Storage\Payroll.Storage.csproj" />
+    <ProjectReference Include="..\Payroll.Data\Payroll.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Options binding and its source-generated validators -->
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+*.user
+history/
+data/
+
+# Week 15: the passwords for Docker Compose
+.env
+
+# Week 16: what the pipeline makes
+TestResults/
+out/

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Payroll.Checks/Payroll.Checks.csproj" />
+    <Project Path="src/Payroll.Cli/Payroll.Cli.csproj" />
+    <Project Path="src/Payroll.Data/Payroll.Data.csproj" />
+    <Project Path="src/Payroll.Domain/Payroll.Domain.csproj" />
+    <Project Path="src/Payroll.Hosting/Payroll.Hosting.csproj" />
+    <Project Path="src/Payroll.Storage/Payroll.Storage.csproj" />
+    <Project Path="src/Payroll.Web/Payroll.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />
+    <Project Path="tests/Payroll.WebTests/Payroll.WebTests.csproj" />
+  </Folder>
+</Solution>

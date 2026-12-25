@@ -1,0 +1,71 @@
+# The same idea in Azure DevOps. It runs on YOUR computer (pool Default), so
+# the commands are plain "dotnet": they work on Windows, macOS and Linux.
+#
+# There is no "pr:" here. For a repository in Azure Repos it is ignored: the
+# branch policy "Build validation" starts this pipeline (TODO 9).
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  name: Default
+
+variables:
+  configuration: Release
+
+stages:
+  # ---- TODO 7: build and test ----
+  - stage: Test
+    jobs:
+      - job: Test
+        displayName: Build and test
+        timeoutInMinutes: 20
+        steps:
+          - checkout: self
+            clean: true       # your laptop remembers the last run. Forget it
+          - script: dotnet build Payroll.slnx -c $(configuration) -warnaserror
+            displayName: Build, and a warning is an error
+            workingDirectory: Payroll
+          - script: >-
+              dotnet test --project tests/Payroll.UnitTests
+              -c $(configuration) --no-build --report-xunit-trx
+              --results-directory "$(Agent.TempDirectory)/tests"
+            displayName: Unit tests
+            workingDirectory: Payroll
+          - script: >-
+              dotnet test --project tests/Payroll.WebTests
+              -c $(configuration) --no-build --report-xunit-trx
+              --results-directory "$(Agent.TempDirectory)/tests"
+            displayName: Web tests
+            workingDirectory: Payroll
+            env:
+              # A secret variable is NOT in the environment by itself
+              ConnectionStrings__Payroll: $(PayrollConnection)
+          - task: PublishTestResults@2
+            displayName: Show the results on the Tests tab
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest         # the name of the TRX format
+              testResultsFiles: "**/*.trx"
+              searchFolder: $(Agent.TempDirectory)/tests
+              failTaskOnMissingResultsFile: true
+
+  # ---- TODO 8: pack it, but only what is on main ----
+  - stage: Pack
+    dependsOn: Test
+    condition: >-
+      and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Pack
+        displayName: Publish the web app
+        steps:
+          - checkout: self
+            clean: true
+          - script: >-
+              dotnet publish src/Payroll.Web -c $(configuration)
+              -o "$(Build.ArtifactStagingDirectory)/web"
+            displayName: Publish
+            workingDirectory: Payroll
+          - publish: $(Build.ArtifactStagingDirectory)/web
+            artifact: payroll-web
+            displayName: Keep it as an artifact

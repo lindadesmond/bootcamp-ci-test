@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Payroll.Domain\Payroll.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- .NET's own SmtpClient is not recommended for new programs; its
+         documentation points to MailKit (MIT licence) -->
+    <PackageReference Include="MailKit" Version="4.18.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
