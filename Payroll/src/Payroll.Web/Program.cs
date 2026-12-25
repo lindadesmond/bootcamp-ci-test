@@ -1,8 +1,9 @@
-// Payroll.Web - Week 8 lab (reference)
-//   dotnet run          then open http://localhost:5207/api/runs
+// Payroll.Web - Week 15 Track B lab (reference)
+//   dotnet user-secrets set "Jwt:SigningKey" "<32+ random characters>"
+//   dotnet run          then open http://localhost:5207/swagger
 // The same AddPayroll as the console program; see PayrollWeb.cs for the
-// pipeline. Read-only for now: Week 9 adds pages (Track A) or a full REST API
-// (Track B), and Weeks 10-11 add sign-in.
+// pipeline, Auth/ for sign-in (JWT + refresh tokens) and the role policies,
+// and EmployeeEndpoints.cs for the employees resource.
 using Payroll.Web;
 
 WebApplication app = PayrollWeb.Build(args);

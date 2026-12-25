@@ -1,0 +1,49 @@
+@if (next.error(); as problem) {
+  <h1>Pay a month</h1>
+  <app-problem-message [error]="problem" />
+} @else if (next.value(); as n) {
+  <h1>Pay {{ monthName(n.month) }}</h1>
+  <p>Salaried staff are paid from their records. For casual staff, fill in
+    the days they worked: 0 to {{ n.days }}.</p>
+  <form [formGroup]="form" (ngSubmit)="pay()">
+    <table id="timesheets">
+      <thead>
+        <tr><th>Staff id</th><th>Name</th><th>Days worked</th></tr>
+      </thead>
+      <!-- A FormArray: one group for each row, by its number -->
+      <tbody formArrayName="timesheets">
+        @for (row of timesheets.controls; track row; let i = $index) {
+          <tr [formGroupName]="i">
+            <td>{{ row.controls.staffId.value }}</td>
+            <td>{{ n.casuals[i].name }}</td>
+            <td>
+              <input type="number" formControlName="daysWorked"
+                     [attr.aria-label]="'Days worked by ' + n.casuals[i].name"
+                     [attr.aria-describedby]="'days-error-' + i" />
+              <app-field-error [id]="'days-error-' + i"
+                               [control]="row.controls.daysWorked" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p>Together: <strong id="total-days">{{ totalDays() }}</strong> days</p>
+    <label>
+      <input type="checkbox" id="checked" formControlName="checked" />
+      I have checked the timesheets. A month is paid once: this cannot be
+      undone here.
+    </label>
+    <app-field-error id="checked-error" [control]="form.controls.checked" />
+    @if (error(); as problem) {
+      <app-problem-message [error]="problem" />
+    }
+    <p class="actions">
+      <button type="submit" id="pay" [disabled]="busy()">
+        {{ busy() ? 'Paying…' : 'Pay ' + monthName(n.month) }}
+      </button>
+      <a routerLink="/runs">Cancel</a>
+    </p>
+  </form>
+} @else {
+  <p id="loading">Loading…</p>
+}

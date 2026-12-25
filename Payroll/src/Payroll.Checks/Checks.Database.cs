@@ -52,8 +52,6 @@ public static partial class Checks
             await Week7Async(connectionString);
             await Week9Async(connectionString);
             await Week10Async(connectionString);
-            await Week11Async(connectionString);
-            await Week12Async(connectionString);
             await Week13Async(connectionString);
             await Week14Async(connectionString);
         }
@@ -75,7 +73,7 @@ public static partial class Checks
         IEntityType salary = model.FindEntityType(typeof(SalaryEntity))!;
         IEntityType timesheet = model.FindEntityType(typeof(TimesheetEntity))!;
 
-        Expect("Twelve tables (the view is not one)", 12,
+        Expect("Ten tables (the view is not one)", 10,
             () => model.GetEntityTypes()
                 .Count(e => e.GetTableName() is not null));
         Expect("Employees: (StaffId, Kind) is an alternate key",
@@ -146,7 +144,7 @@ public static partial class Checks
             () => db.Database.HasPendingModelChanges());
         // A migration's id is its time stamp, _, then its name
         await ExpectAsync("Migrations applied",
-            "InitialCreate AddPayrollProcedure AddDocumentsAndEmail", async () =>
+            "InitialCreate AddPayrollProcedure", async () =>
                 string.Join(' ', (await db.Database.GetAppliedMigrationsAsync())
                     .Select(m => m[(m.IndexOf('_') + 1)..])));
         await ExpectAsync("Seed data: 5 departments, 6 tax bands, 1 rule set",

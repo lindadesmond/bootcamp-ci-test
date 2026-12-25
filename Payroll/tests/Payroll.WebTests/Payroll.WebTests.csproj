@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Payroll.Mvc\Payroll.Mvc.csproj" />
+    <ProjectReference Include="..\..\src\Payroll.Web\Payroll.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

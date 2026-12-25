@@ -17,51 +17,42 @@ public sealed class EmployeeService
     public const string ExistsCode = "employee.exists";
     public const string ExitedCode = "employee.exited";
     public const string PayCode = "employee.pay";
+    public const string WageCode = "employee.minimumWage";
     public const string ExitDateCode = "employee.exitDate";
-    public const string EmailCode = "employee.email";
     public const string DepartmentCode = "department.unknown";
     public const string PaidMonthCode = "month.paid";
     public const string PayslipMissingCode = "payslip.missing";
 
     private readonly IEmployeeDirectory _directory;
     private readonly IEmployeeRegistry _registry;
-    private readonly IPayrollFigures _figures;
     private readonly ILogger<EmployeeService> _logger;
 
     public EmployeeService(IEmployeeDirectory directory,
-        IEmployeeRegistry registry, IPayrollFigures figures,
-        ILogger<EmployeeService> logger)
+        IEmployeeRegistry registry, ILogger<EmployeeService> logger)
     {
         _directory = directory;
         _registry = registry;
-        _figures = figures;
         _logger = logger;
     }
 
     // ---- reading ----
 
-    // Every form and every list shows them; they hardly ever change
-    public Task<IReadOnlyList<string>> DepartmentsAsync() =>
-        _figures.DepartmentsAsync();
+    public Task<List<string>> DepartmentsAsync() =>
+        _directory.DepartmentsAsync();
 
     public async Task<Result<Page<EmployeeSummary>>> SearchAsync(
         string? department, string? text, int page = 1,
-        int pageSize = EmployeeSearch.DefaultPageSize,
-        EmployeeSort sort = EmployeeSort.Name, bool descending = false,
-        CancellationToken cancellationToken = default)
+        int pageSize = EmployeeSearch.DefaultPageSize)
     {
         Result<EmployeeSearch> search = EmployeeSearch.Create(department, text,
-            page, pageSize, sort, descending);
+            page, pageSize);
         if (!search.IsSuccess)
         {
             return Result<Page<EmployeeSummary>>.Failure(search.Error!);
         }
         return Result<Page<EmployeeSummary>>.Success(
-            await _directory.SearchAsync(search.Value, cancellationToken));
+            await _directory.SearchAsync(search.Value));
     }
-
-    // Everybody, whatever a search is showing (Week 12)
-    public Task<int> CountAsync() => _figures.EmployeeCountAsync();
 
     public async Task<Result<EmployeeProfile>> FindAsync(string staffId)
     {
@@ -122,9 +113,13 @@ public sealed class EmployeeService
                 "salaried staff need a salary and no daily rate; casual " +
                 "staff need a daily rate and no salary");
         }
-        if (employee.Email is not null && !EmailAddress.IsValid(employee.Email))
+        // Week 13: the national minimum wage, for a full month's work
+        if (employee.Salary is SalaryDetails pay
+            && pay.Monthly < NigeriaTaxRules2025.MinimumWage)
         {
-            return Result<EmployeeProfile>.Failure(BadEmail);
+            return Result<EmployeeProfile>.Failure(WageCode,
+                "a salary cannot be below the minimum wage, " +
+                $"{NigeriaTaxRules2025.MinimumWage:N0} naira a month");
         }
         if (!await _registry.DepartmentExistsAsync(employee.Department))
         {
@@ -144,7 +139,6 @@ public sealed class EmployeeService
                 "month has already been paid");
         }
         await _registry.AddAsync(employee);
-        _figures.ForgetStaff();     // one more than we remember
         Log.EmployeeAdded(_logger, employee.StaffId, employee.Kind,
             employee.Department);
         return await FindAsync(employee.StaffId);
@@ -157,10 +151,6 @@ public sealed class EmployeeService
         if (!found.IsSuccess)
         {
             return found;
-        }
-        if (changes.Email is not null && !EmailAddress.IsValid(changes.Email))
-        {
-            return Result<EmployeeProfile>.Failure(BadEmail);
         }
         if (!await _registry.DepartmentExistsAsync(changes.Department))
         {
@@ -211,10 +201,6 @@ public sealed class EmployeeService
         }
         return found;
     }
-
-    // The address itself is not repeated: messages end up in logs
-    private static readonly Error BadEmail = new(EmailCode,
-        "that is not an e-mail address, like amaka@example.com");
 
     private static Error BadId(string staffId) => new(BadIdCode,
         $"'{staffId}' is not a staff id: two capital letters and three " +

@@ -101,10 +101,29 @@ jobs:
           global-json-file: Payroll/global.json
       - run: dotnet run tools/break-it.cs
 
+  # ---- TODO 4: the Angular portal has tests too ----
+  portal:
+    name: Portal
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: payroll-portal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: payroll-portal/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build
+
   # ---- TODO 4: ONE name for the merge rule, whatever we add above ----
   gate:
     name: gate
-    needs: [unit, web, break-it]
+    needs: [unit, web, break-it, portal]
     if: ${{ always() }}       # a skipped job counts as green!
     runs-on: ubuntu-26.04
     timeout-minutes: 2

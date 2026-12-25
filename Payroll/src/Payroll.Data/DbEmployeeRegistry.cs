@@ -42,7 +42,6 @@ internal sealed class DbEmployeeRegistry : IEmployeeRegistry
             Kind = employee.Kind,
             HireDate = employee.HireDate,
             AnnualRent = employee.AnnualRent,
-            Email = employee.Email,
         };
         // The first pay row starts on the hire date
         if (employee.Salary is SalaryDetails s)
@@ -89,7 +88,6 @@ internal sealed class DbEmployeeRegistry : IEmployeeRegistry
         row.Department = await _db.Departments
             .SingleAsync(d => d.Name == changes.Department);
         row.AnnualRent = changes.AnnualRent;
-        row.Email = changes.Email;
         await _db.SaveChangesAsync();
     }
 

@@ -23,8 +23,7 @@ public record EmployeeProfile(
     DateOnly? ExitDate,
     decimal AnnualRent,
     SalaryDetails? Salary,          // salaried staff: the pay in force now
-    DailyRateDetails? DailyRate,    // casual staff: the rate in force now
-    string? Email = null);          // Week 13: where payslips are sent
+    DailyRateDetails? DailyRate);   // casual staff: the rate in force now
 
 public record SalaryDetails(
     DateOnly EffectiveFrom,
@@ -60,16 +59,6 @@ public record Page<T>(List<T> Items, int PageNumber, int PageSize,
     public bool HasNext => PageNumber < TotalPages;
 }
 
-// The columns a list can be ordered by (Week 12). An enum, not a text: there
-// is no way to ask for a column we did not think of.
-public enum EmployeeSort
-{
-    Name,
-    StaffId,
-    Department,
-    HireDate,
-}
-
 // What someone asked the directory for. Create is the only way to make one,
 // and it refuses what makes no sense, so every EmployeeSearch is valid.
 public sealed record EmployeeSearch
@@ -79,26 +68,21 @@ public sealed record EmployeeSearch
     public const int MaxTextLength = 50;
 
     private EmployeeSearch(string? department, string? text, int page,
-        int pageSize, EmployeeSort sort, bool descending)
+        int pageSize)
     {
         Department = department;
         Text = text;
         Page = page;
         PageSize = pageSize;
-        Sort = sort;
-        Descending = descending;
     }
 
     public string? Department { get; }   // null: every department
     public string? Text { get; }         // null: everyone
     public int Page { get; }
     public int PageSize { get; }
-    public EmployeeSort Sort { get; }
-    public bool Descending { get; }
 
     public static Result<EmployeeSearch> Create(string? department,
-        string? text, int page = 1, int pageSize = DefaultPageSize,
-        EmployeeSort sort = EmployeeSort.Name, bool descending = false)
+        string? text, int page = 1, int pageSize = DefaultPageSize)
     {
         if (page < 1)
         {
@@ -117,8 +101,7 @@ public sealed record EmployeeSearch
                 $"search text must be {MaxTextLength} characters or fewer");
         }
         return Result<EmployeeSearch>.Success(
-            new EmployeeSearch(Blank(department), text, page, pageSize,
-                sort, descending));
+            new EmployeeSearch(Blank(department), text, page, pageSize));
     }
 
     // "" and "   " mean "not given"

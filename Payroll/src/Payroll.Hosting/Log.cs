@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Payroll.Domain;
 
 namespace Payroll.Hosting;
 
@@ -46,7 +45,7 @@ internal static partial class Log
     public static partial void EmployeeExited(ILogger logger, string staffId,
         DateOnly lastDay);
 
-    // Week 11 Track A: accounts. The account id, never the user name or
+    // Week 10 Track B: accounts. The account id, never the user name or
     // the password; a failed sign-in says nothing about who tried.
     [LoggerMessage(EventId = 107, Level = LogLevel.Information,
         Message = "Account {AccountId} signed in")]
@@ -56,46 +55,14 @@ internal static partial class Log
         Message = "A sign-in failed")]
     public static partial void SignInFailed(ILogger logger);
 
+    [LoggerMessage(EventId = 109, Level = LogLevel.Warning,
+        Message = "A used refresh token came back for account {AccountId}: " +
+            "all its tokens are cancelled")]
+    public static partial void RefreshTokenReused(ILogger logger,
+        string accountId);
+
     [LoggerMessage(EventId = 110, Level = LogLevel.Information,
         Message = "Account {AccountId} added, role {Role}")]
     public static partial void AccountAdded(ILogger logger, string accountId,
         string role);
-
-    [LoggerMessage(EventId = 111, Level = LogLevel.Information,
-        Message = "Account {AccountId} removed")]
-    public static partial void AccountRemoved(ILogger logger,
-        string accountId);
-
-    [LoggerMessage(EventId = 112, Level = LogLevel.Information,
-        Message = "Account {AccountId} unlocked")]
-    public static partial void AccountUnlocked(ILogger logger,
-        string accountId);
-
-    // Week 13: documents and e-mail. The file's name is not logged (it may
-    // hold somebody's name), and neither is an e-mail address.
-    [LoggerMessage(EventId = 113, Level = LogLevel.Information,
-        Message = "Employee {StaffId}: document {DocumentId} added, {Kind}")]
-    public static partial void DocumentAdded(ILogger logger, string staffId,
-        int documentId, DocumentKind kind);
-
-    [LoggerMessage(EventId = 114, Level = LogLevel.Warning,
-        Message = "Employee {StaffId}: a document was refused, {Reason}")]
-    public static partial void DocumentRefused(ILogger logger,
-        string staffId, string reason);
-
-    [LoggerMessage(EventId = 115, Level = LogLevel.Information,
-        Message = "Employee {StaffId}: document {DocumentId} deleted")]
-    public static partial void DocumentDeleted(ILogger logger,
-        string staffId, int documentId);
-
-    [LoggerMessage(EventId = 116, Level = LogLevel.Information,
-        Message = "Payslips for {Month}: {Sent} sent, {NoAddress} without " +
-            "an address, {Failed} failed")]
-    public static partial void PayslipsSent(ILogger logger, string month,
-        int sent, int noAddress, int failed);
-
-    [LoggerMessage(EventId = 117, Level = LogLevel.Warning,
-        Message = "Payslip of {StaffId} for {Month} not sent: {Reason}")]
-    public static partial void PayslipNotSent(ILogger logger, string staffId,
-        string month, string reason);
 }

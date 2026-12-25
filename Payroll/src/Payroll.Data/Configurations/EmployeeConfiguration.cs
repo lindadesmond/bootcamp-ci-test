@@ -22,7 +22,6 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<EmployeeEntity>
         builder.HasAlternateKey(e => new { e.StaffId, e.Kind })
             .HasName("UQ_Employees_StaffId_Kind");
         builder.Property(e => e.Name).HasMaxLength(100).IsUnicode();
-        builder.Property(e => e.Email).HasMaxLength(100);
 
         builder.HasOne(e => e.Department)
             .WithMany(d => d.Employees)

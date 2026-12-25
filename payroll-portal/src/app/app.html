@@ -1,0 +1,48 @@
+<header>
+  <strong>Sahel Fresh Foods</strong>
+  @if (session.user(); as user) {
+    <nav aria-label="Main">
+      @if (session.can().readStaff) {
+        <a routerLink="/employees" routerLinkActive="active"
+           ariaCurrentWhenActive="page">Employees</a>
+      }
+      @if (session.can().readPay) {
+        <a routerLink="/runs" routerLinkActive="active"
+           ariaCurrentWhenActive="page">Pay runs</a>
+      }
+      @if (session.can().ownPay) {
+        <a routerLink="/my-payslips" routerLinkActive="active"
+           ariaCurrentWhenActive="page">My payslips</a>
+      }
+    </nav>
+    <span id="who">{{ user.userName }} ({{ user.roles.join(', ') }})</span>
+    <button type="button" id="sign-out" (click)="session.signOut()">
+      Sign out
+    </button>
+  }
+</header>
+<main>
+  @if (connection.lost()) {
+    <p role="status" id="no-connection" class="banner">
+      No connection to the payroll. We keep trying.
+    </p>
+  }
+  @if (errors.reference(); as reference) {
+    <p role="alert" id="our-mistake" class="banner">
+      <span>Something went wrong in this page, and we have been told. Load it
+        again. If it comes back, tell the IT desk:
+        <code>{{ reference }}</code></span>
+      <button type="button" aria-label="Close the message"
+              (click)="errors.dismiss()">×</button>
+    </p>
+  }
+  @if (store.notice(); as notice) {
+    <p role="status" id="notice">
+      {{ notice }}
+      <button type="button" aria-label="Close the message"
+              (click)="store.dismiss()">×</button>
+    </p>
+  }
+  <router-outlet />
+</main>
+<footer>Week 14 Track B. Fictional people.</footer>

@@ -4,11 +4,8 @@
     <ProjectReference Include="..\Payroll.Domain\Payroll.Domain.csproj" />
     <ProjectReference Include="..\Payroll.Storage\Payroll.Storage.csproj" />
     <ProjectReference Include="..\Payroll.Data\Payroll.Data.csproj" />
-    <ProjectReference Include="..\Payroll.Reports\Payroll.Reports.csproj" />
-    <ProjectReference Include="..\Payroll.Mail\Payroll.Mail.csproj" />
     <ProjectReference Include="..\Payroll.Hosting\Payroll.Hosting.csproj" />
     <ProjectReference Include="..\Payroll.Web\Payroll.Web.csproj" />
-    <ProjectReference Include="..\Payroll.Mvc\Payroll.Mvc.csproj" />
   </ItemGroup>
 
   <ItemGroup>

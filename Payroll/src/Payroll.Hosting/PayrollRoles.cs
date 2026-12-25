@@ -1,6 +1,6 @@
 namespace Payroll.Hosting;
 
-// The three roles (Week 11), and what each may do:
+// The three roles (Week 10 Track B), and what each may do:
 //   HR        add people, correct their details, record that they left
 //   Payroll   read payslips and pay runs
 //   Employee  read their OWN payslips, nobody else's

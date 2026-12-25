@@ -1,0 +1,43 @@
+<h1>Edit {{ staffId() }}</h1>
+
+@if (employee.error(); as error) {
+  <app-problem-message [error]="error" />
+} @else if (employee.value(); as e) {
+  @if (e.exitDate) {
+    <p id="left">{{ e.name }} left on {{ e.exitDate }}: the record can no
+      longer be changed.</p>
+  } @else {
+    <form class="boxes" [formGroup]="form" (ngSubmit)="save()">
+      <label>Name
+        <input id="name" formControlName="name" autocomplete="off"
+               aria-describedby="name-error" />
+        <app-field-error id="name-error" [control]="form.controls.name" />
+      </label>
+      <label>Department
+        <select id="department" formControlName="department"
+                aria-describedby="department-error">
+          @for (d of departments.value(); track d) {
+            <option [value]="d">{{ d }}</option>
+          }
+        </select>
+        <app-field-error id="department-error"
+                         [control]="form.controls.department" />
+      </label>
+      <label>Annual rent (₦)
+        <input id="annual-rent" type="number" formControlName="annualRent"
+               aria-describedby="rent-error" />
+        <app-field-error id="rent-error"
+                         [control]="form.controls.annualRent" />
+      </label>
+      @if (error(); as problem) {
+        <app-problem-message [error]="problem" />
+      }
+      <p class="actions">
+        <button type="submit" [disabled]="busy()">Save</button>
+        <a [routerLink]="['/employees', e.staffId]">Cancel</a>
+      </p>
+    </form>
+  }
+} @else {
+  <p id="loading">Loading…</p>
+}

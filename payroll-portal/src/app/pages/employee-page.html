@@ -1,0 +1,36 @@
+@if (employee.error(); as error) {
+  <h1>{{ staffId() }}</h1>
+  <app-problem-message [error]="error" />
+} @else if (employee.value(); as e) {
+  <h1>{{ e.name }} <small>{{ e.staffId }}</small></h1>
+  @if (can().changeStaff && !e.exitDate) {
+    <p><a class="button" [routerLink]="['/employees', e.staffId, 'edit']">
+      Edit</a></p>
+  }
+  <dl>
+    <dt>Department</dt>
+    <dd>{{ e.department }}</dd>
+    <dt>Status</dt>
+    <dd><app-status-badge [status]="e.status" /></dd>
+    <dt>Hired</dt>
+    <dd>{{ e.hireDate }}</dd>
+    @if (e.exitDate) {
+      <dt>Last day</dt>
+      <dd>{{ e.exitDate }}</dd>
+    }
+    <dt>Pay</dt>
+    <dd id="pay">{{ payText(e.pay) }}</dd>
+  </dl>
+
+  @if (can().readPay) {
+    <h2>Payslips</h2>
+    @if (payslips.error(); as error) {
+      <app-problem-message [error]="error" />
+    } @else if (payslips.value(); as list) {
+      <app-payslip-table [payslips]="list" />
+    }
+  }
+} @else {
+  <p id="loading">Loading…</p>
+}
+<p><a routerLink="/employees">Back to the employees</a></p>

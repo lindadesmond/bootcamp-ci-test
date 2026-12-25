@@ -19,8 +19,7 @@ internal sealed class DbEmployeeDirectory : IEmployeeDirectory
         _db.Departments.AsNoTracking().OrderBy(d => d.Name)
             .Select(d => d.Name).ToListAsync();
 
-    public async Task<Page<EmployeeSummary>> SearchAsync(EmployeeSearch search,
-        CancellationToken cancellationToken = default)
+    public async Task<Page<EmployeeSummary>> SearchAsync(EmployeeSearch search)
     {
         IQueryable<EmployeeEntity> query = _db.Employees.AsNoTracking();
         if (search.Department is string department)
@@ -35,10 +34,10 @@ internal sealed class DbEmployeeDirectory : IEmployeeDirectory
                 || e.StaffId.StartsWith(text));
         }
 
-        // Two queries: how many match, then just this page of them. One after
-        // the other: a DbContext does one thing at a time
-        int total = await query.CountAsync(cancellationToken);
-        List<EmployeeSummary> items = await Sorted(query, search)
+        // Two queries: how many match, then just this page of them
+        int total = await query.CountAsync();
+        List<EmployeeSummary> items = await query
+            .OrderBy(e => e.Name)
             .ThenBy(e => e.StaffId)
             .Skip((search.Page - 1) * search.PageSize)
             .Take(search.PageSize)
@@ -54,31 +53,10 @@ internal sealed class DbEmployeeDirectory : IEmployeeDirectory
                         .Select(s => s.Status)
                         .FirstOrDefault() ?? "Active",
                 e.HireDate))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
         return new Page<EmployeeSummary>(items, search.Page, search.PageSize,
             total);
     }
-
-    // Week 12: the chosen column. The caller adds ThenBy(StaffId): without a
-    // unique last column, equal rows may change places between two queries
-    // and a person is on page 1 AND page 2.
-    private static IOrderedQueryable<EmployeeEntity> Sorted(
-        IQueryable<EmployeeEntity> query, EmployeeSearch search) =>
-        (search.Sort, search.Descending) switch
-        {
-            (EmployeeSort.StaffId, false) => query.OrderBy(e => e.StaffId),
-            (EmployeeSort.StaffId, true) =>
-                query.OrderByDescending(e => e.StaffId),
-            (EmployeeSort.Department, false) =>
-                query.OrderBy(e => e.Department.Name),
-            (EmployeeSort.Department, true) =>
-                query.OrderByDescending(e => e.Department.Name),
-            (EmployeeSort.HireDate, false) => query.OrderBy(e => e.HireDate),
-            (EmployeeSort.HireDate, true) =>
-                query.OrderByDescending(e => e.HireDate),
-            (_, true) => query.OrderByDescending(e => e.Name),
-            _ => query.OrderBy(e => e.Name),
-        };
 
     public async Task<EmployeeProfile?> FindAsync(string staffId)
     {
@@ -100,7 +78,6 @@ internal sealed class DbEmployeeDirectory : IEmployeeDirectory
                 e.HireDate,
                 e.ExitDate,
                 e.AnnualRent,
-                e.Email,
                 // The LATEST pay row: a raise is a new row (Week 5)
                 Salary = e.Salaries
                     .OrderByDescending(s => s.EffectiveFrom)
@@ -122,8 +99,7 @@ internal sealed class DbEmployeeDirectory : IEmployeeDirectory
                 : null,
             row.DailyRate is { } r
                 ? new DailyRateDetails(r.EffectiveFrom, r.DailyRate)
-                : null,
-            row.Email);
+                : null);
     }
 
     public async Task<List<PayslipHistoryLine>> PayslipsAsync(string staffId)

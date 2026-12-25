@@ -1,0 +1,1727 @@
+{
+  "info": {
+    "_postman_id": "b6d06116-2e4b-543d-a224-eca261cd8722",
+    "name": "Sahel Fresh Foods Payroll API (Week 14)",
+    "description": "Run in order (the Collection Runner, or Newman). Needs Payroll.Web running with January-March 2027 paid, and three accounts (README): set their passwords as the environment's CURRENT values, which Postman keeps on your computer. Each run adds one new employee and records that they left. Folder 4 only tries to pay: no month is paid. The hire date in folder 2 needs April 2027 to be unpaid.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{hrToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0 Signing in",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5618c864-cd21-550a-aad8-a0d4d3cbb494",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The database can be reached\", () => pm.expect(pm.response.text()).to.eql(\"Healthy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in as HR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d1bd82dc-0ddf-52ae-9b7e-d282079f96b7",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const answer = pm.response.json();",
+                  "pm.test(\"A Bearer access token for 15 minutes\", () => {",
+                  "    pm.expect(answer.tokenType).to.eql(\"Bearer\");",
+                  "    pm.expect(answer.expiresIn).to.eql(900);",
+                  "});",
+                  "pm.collectionVariables.set(\"hrToken\", answer.accessToken);",
+                  "pm.collectionVariables.set(\"hrRefresh\", answer.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{hrUser}}\",\n  \"password\": \"{{hrPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in as Payroll",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "437949a2-4d22-52fb-9ec0-a2b1821c3ba4",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const answer = pm.response.json();",
+                  "pm.test(\"A Bearer access token for 15 minutes\", () => {",
+                  "    pm.expect(answer.tokenType).to.eql(\"Bearer\");",
+                  "    pm.expect(answer.expiresIn).to.eql(900);",
+                  "});",
+                  "pm.collectionVariables.set(\"payToken\", answer.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{payUser}}\",\n  \"password\": \"{{payPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in as an Employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8a6b62cd-0cc6-58b5-89d9-78da4fa21c5d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const answer = pm.response.json();",
+                  "pm.test(\"A Bearer access token for 15 minutes\", () => {",
+                  "    pm.expect(answer.tokenType).to.eql(\"Bearer\");",
+                  "    pm.expect(answer.expiresIn).to.eql(900);",
+                  "});",
+                  "pm.collectionVariables.set(\"selfToken\", answer.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{selfUser}}\",\n  \"password\": \"{{selfPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "093dc993-9070-5c17-a1ce-5af3b7b51d0b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is signin.failed\", () => pm.expect(pm.response.json().code).to.eql(\"signin.failed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{payUser}}\",\n  \"password\": \"Wrong-password-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1 Reading",
+      "item": [
+        {
+          "name": "List employees (and pick a new staff id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "6cb8953f-4ade-5df7-be1d-b09d9ffe3203",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test(\"A page of employees\", () => {",
+                  "    pm.expect(page.items).to.be.an(\"array\");",
+                  "    pm.expect(page.totalCount).to.be.at.least(20);",
+                  "});",
+                  "pm.test(\"List items carry a link to the full record\", () => {",
+                  "    pm.expect(page.items[0].href).to.eql(\"/api/employees/\" + page.items[0].staffId);",
+                  "});",
+                  "// The next free SF number, so this collection can be run again and again",
+                  "const numbers = page.items.map(e => e.staffId).filter(id => id.startsWith(\"SF\"))",
+                  "    .map(id => Number(id.slice(2)));",
+                  "const next = Math.max(...numbers) + 1;",
+                  "pm.collectionVariables.set(\"newId\", \"SF\" + String(next).padStart(3, \"0\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?pageSize=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Also stores the next free SF staff id in the collection variable newId."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by department",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "fa7ec0c1-9ab6-588a-bff1-02180562c3a7",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Everyone is in Warehouse\", () => {",
+                  "    pm.response.json().items.forEach(e => pm.expect(e.department).to.eql(\"Warehouse\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?department=Warehouse",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "department",
+                  "value": "Warehouse"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "One employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "abf57db7-0eff-5bf5-be64-25e9896adc4e",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"It is Amaka Obi, paid monthly\", () => {",
+                  "    pm.expect(e.name).to.eql(\"Amaka Obi\");",
+                  "    pm.expect(e.pay.basis).to.eql(\"monthly\");",
+                  "    pm.expect(e.pay.amount).to.eql(420000);",
+                  "});",
+                  "pm.test(\"Links to itself and its payslips\", () => {",
+                  "    pm.expect(e.links.payslips).to.eql(\"/api/employees/SF001/payslips\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF001"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown employee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bee2bbfb-500c-5e33-8668-a0cb5690c4af",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is employee.missing\", () => pm.expect(pm.response.json().code).to.eql(\"employee.missing\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Not a staff id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4abf20fe-8f03-533b-b0d9-ad6b25b7c23b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is employee.id\", () => pm.expect(pm.response.json().code).to.eql(\"employee.id\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/sf001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "sf001"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Payslips (Payroll role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "c447559e-2671-54db-ad79-d6ac7f825e5b",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const slips = pm.response.json();",
+                  "pm.test(\"Three months, oldest first\", () => {",
+                  "    pm.expect(slips.map(s => s.month)).to.eql([\"2027-01\", \"2027-02\", \"2027-03\"]);",
+                  "});",
+                  "pm.test(\"The DTO leaves out the employer's pension\", () => {",
+                  "    pm.expect(slips[0]).to.not.have.property(\"employerPension\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF001/payslips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF001",
+                "payslips"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "One payslip (Payroll role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "37b5a4c4-701d-5511-a1ab-9b3ad1015991",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"March net pay\", () => pm.expect(pm.response.json().net).to.eql(335935));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF001/payslips/2027-03",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF001",
+                "payslips",
+                "2027-03"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 Changing",
+      "item": [
+        {
+          "name": "Create: invalid request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a23e84a2-5712-5272-a193-502e84fe8805",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const errors = pm.response.json().errors;",
+                  "pm.test(\"Every bad field is listed\", () => {",
+                  "    pm.expect(errors).to.have.keys(\"StaffId\", \"Kind\", \"HireDate\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"sf15\",\n  \"name\": \"Fatima Garba\",\n  \"department\": \"Sales\",\n  \"kind\": \"Weekly\",\n  \"annualRent\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "00643e25-4416-5afc-b648-60a1ebb437bd",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201 Created\", () => pm.response.to.have.status(201));",
+                  "const id = pm.collectionVariables.get(\"newId\");",
+                  "pm.test(\"Location says where the new record is\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.match(new RegExp(\"/api/employees/\" + id + \"$\"));",
+                  "});",
+                  "pm.test(\"The body is the new record\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.staffId).to.eql(id);",
+                  "    pm.expect(e.status).to.eql(\"Active\");",
+                  "    pm.expect(e.pay.amount).to.eql(320000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{newId}}\",\n  \"name\": \"Fatima Garba\",\n  \"department\": \"Sales\",\n  \"kind\": \"Salaried\",\n  \"hireDate\": \"2027-04-01\",\n  \"annualRent\": 0,\n  \"salary\": {\n    \"basic\": 200000,\n    \"housing\": 80000,\n    \"transport\": 40000,\n    \"other\": 0,\n    \"joinsNhf\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create the same person again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5229d005-aec6-5016-8f5f-f3c97c870cf9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is employee.exists\", () => pm.expect(pm.response.json().code).to.eql(\"employee.exists\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{newId}}\",\n  \"name\": \"Fatima Garba\",\n  \"department\": \"Sales\",\n  \"kind\": \"Salaried\",\n  \"hireDate\": \"2027-04-01\",\n  \"annualRent\": 0,\n  \"salary\": {\n    \"basic\": 200000,\n    \"housing\": 80000,\n    \"transport\": 40000,\n    \"other\": 0,\n    \"joinsNhf\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create: a field the API does not offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d9119e42-de85-5b95-8ef6-3925410ba724",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"SF998\",\n  \"name\": \"Fatima Garba\",\n  \"department\": \"Sales\",\n  \"kind\": \"Salaried\",\n  \"hireDate\": \"2027-04-01\",\n  \"annualRent\": 0,\n  \"salary\": {\n    \"basic\": 200000,\n    \"housing\": 80000,\n    \"transport\": 40000,\n    \"other\": 0,\n    \"joinsNhf\": true\n  },\n  \"status\": \"Exited\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b3c5edc3-5e7a-566f-8f40-171f83cc0a28",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{newId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{newId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fatima Garba-Bello\",\n  \"department\": \"HR\",\n  \"annualRent\": 600000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read the update back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f9eca353-1186-56d4-888e-b3a77ab3b0bb",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The changes were saved\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.name).to.eql(\"Fatima Garba-Bello\");",
+                  "    pm.expect(e.department).to.eql(\"HR\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{newId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{newId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Leave in a month already paid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4743eb71-b0b0-500f-af6b-200d986b7108",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is month.paid\", () => pm.expect(pm.response.json().code).to.eql(\"month.paid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF001?lastDay=2027-03-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF001"
+              ],
+              "query": [
+                {
+                  "key": "lastDay",
+                  "value": "2027-03-15"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Leave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5b076d54-3d63-50ca-8cdc-b3b2bb597533",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{newId}}?lastDay=2027-04-30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{newId}}"
+              ],
+              "query": [
+                {
+                  "key": "lastDay",
+                  "value": "2027-04-30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Leave again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "404a2040-3e70-5d13-b6ec-f6e371e67a7f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is employee.exited\", () => pm.expect(pm.response.json().code).to.eql(\"employee.exited\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{newId}}?lastDay=2027-04-30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{newId}}"
+              ],
+              "query": [
+                {
+                  "key": "lastDay",
+                  "value": "2027-04-30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Still there, marked Exited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "9e7f81c7-0dfc-5f2b-b7bd-d032f5697700",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing was deleted: the record says Exited\", () => {",
+                  "    const e = pm.response.json();",
+                  "    pm.expect(e.status).to.eql(\"Exited\");",
+                  "    pm.expect(e.exitDate).to.eql(\"2027-04-30\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{newId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{newId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 Roles and tokens",
+      "item": [
+        {
+          "name": "No token: 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "7100978f-ddaa-58d7-a7c3-ba9aaf6fcb3a",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"It says how to sign in\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Bearer\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Payroll may not add people: 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4d7ee466-4872-5cc1-8102-c8af95ca1bd7",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{newId}}\",\n  \"name\": \"Fatima Garba\",\n  \"department\": \"Sales\",\n  \"kind\": \"Salaried\",\n  \"hireDate\": \"2027-04-01\",\n  \"annualRent\": 0,\n  \"salary\": {\n    \"basic\": 200000,\n    \"housing\": 80000,\n    \"transport\": 40000,\n    \"other\": 0,\n    \"joinsNhf\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "An employee asks for someone else's payslips: 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "43747a83-ca98-536c-9d82-4915e2471680",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/SF002/payslips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "SF002",
+                "payslips"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{selfToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "An employee's own March payslip",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ed0eb612-72ec-57b6-ba47-c275561096c9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Amaka's March net pay\", () => pm.expect(pm.response.json().net).to.eql(335935));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/payslips/2027-03",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "payslips",
+                "2027-03"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{selfToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh: a new pair",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "37107468-0b54-57cb-9a23-19488359bcb8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const answer = pm.response.json();",
+                  "pm.test(\"A NEW refresh token (rotation)\", () => {",
+                  "    pm.expect(answer.refreshToken).to.not.eql(pm.collectionVariables.get(\"hrRefresh\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"oldRefresh\", pm.collectionVariables.get(\"hrRefresh\"));",
+                  "pm.collectionVariables.set(\"hrRefresh\", answer.refreshToken);",
+                  "pm.collectionVariables.set(\"hrToken\", answer.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{hrRefresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The old refresh token again: 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "18dfd7b3-b8d4-52d6-a475-4be70c425cb1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"The body is a ProblemDetails\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"Its code is refresh.invalid\", () => pm.expect(pm.response.json().code).to.eql(\"refresh.invalid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{oldRefresh}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 Paying a month (Week 13)",
+      "item": [
+        {
+          "name": "The next month to pay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "6a5d0fe9-f473-5970-9fc7-2b5a4e4a89e1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));",
+                  "const next = pm.response.json();",
+                  "pm.test(\"A month, and its casual staff\", () => {",
+                  "  pm.expect(next.month).to.match(/^\\d{4}-\\d{2}$/);",
+                  "  pm.expect(next.casuals).to.be.an(\"array\");",
+                  "});",
+                  "pm.collectionVariables.set(\"nextMonth\", next.month);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs/next",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "next"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "HR may not pay: 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "7d7939a7-682b-5a30-bca6-62af250d0a97",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hrToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"{{nextMonth}}\",\n  \"timesheets\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "March again: 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4fb706e7-35d2-516b-9c8d-f605ac541c11",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"The code says why\", () => pm.expect(pm.response.json().code).to.eql(\"run.paid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"2027-03\",\n  \"timesheets\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No timesheets: 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8380b982-742f-584c-ad88-b127dcedd592",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"The code says why\", () => pm.expect(pm.response.json().code).to.eql(\"timesheet.missing\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"{{nextMonth}}\",\n  \"timesheets\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 A portal on another address (Week 14)",
+      "item": [
+        {
+          "name": "May I? (what a browser asks first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "7bd19fd8-5392-59b6-9ae4-ca339ceed729",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204, without a token\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Our portal may\", () => pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.eql(pm.variables.get(\"portal\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{portal}}"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Another site: the answer names nobody",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3ab6dfcf-3b21-5f87-a0ff-8b5eceb407aa",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"No Access-Control-Allow-Origin\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://bad.example.com"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "...and yet a program gets the data: CORS is for browsers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "985a194e-1903-50ed-a388-ab22db4dcd5e",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://bad.example.com"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The portal reports a mistake in itself",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "8819818b-4d62-5ebe-a122-5afb3e2c6fca",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/client-errors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "client-errors"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{payToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"x is undefined\",\n  \"page\": \"/runs\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "newId",
+      "value": ""
+    },
+    {
+      "key": "hrToken",
+      "value": ""
+    },
+    {
+      "key": "hrRefresh",
+      "value": ""
+    },
+    {
+      "key": "oldRefresh",
+      "value": ""
+    },
+    {
+      "key": "payToken",
+      "value": ""
+    },
+    {
+      "key": "selfToken",
+      "value": ""
+    }
+  ]
+}

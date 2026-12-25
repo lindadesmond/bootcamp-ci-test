@@ -29,11 +29,9 @@ public record NewEmployee(
     DateOnly HireDate,
     decimal AnnualRent,
     SalaryDetails? Salary,
-    decimal? DailyRate,
-    string? Email = null);
+    decimal? DailyRate);
 
 // What may be corrected after someone has joined. Pay is not here: a raise
 // is a new pay row from a date (Week 5), not a correction.
-// Week 13: Email, where the payslips go (null: no address).
 public record EmployeeChanges(string Name, string Department,
-    decimal AnnualRent, string? Email);
+    decimal AnnualRent);

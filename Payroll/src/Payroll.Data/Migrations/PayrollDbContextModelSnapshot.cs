@@ -16,7 +16,7 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224145939_AddDocumentsAndEmail";
+    public override string LastMigrationId => "20261218224131_AddPayrollProcedure";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -111,67 +111,6 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("Payroll.Data.EmployeeDocumentEntity", b =>
-            {
-                var documentId = b.Property<int>("DocumentId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(documentId);
-
-                b.Property<string>("ContentType")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(50)");
-
-                b.Property<string>("FileName")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .IsUnicode(true)
-                    .HasColumnType("nvarchar(100)");
-
-                b.Property<string>("Kind")
-                    .IsRequired()
-                    .HasMaxLength(20)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(20)");
-
-                b.Property<long>("Length")
-                    .HasColumnType("bigint");
-
-                b.Property<string>("StaffId")
-                    .IsRequired()
-                    .HasMaxLength(10)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(10)");
-
-                b.Property<string>("StoredName")
-                    .IsRequired()
-                    .HasMaxLength(40)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(40)");
-
-                b.Property<DateTime>("UploadedAt")
-                    .HasColumnType("datetime2(0)");
-
-                b.Property<string>("UploadedBy")
-                    .IsRequired()
-                    .HasMaxLength(256)
-                    .IsUnicode(true)
-                    .HasColumnType("nvarchar(256)");
-
-                b.HasKey("DocumentId");
-
-                b.HasIndex("StaffId");
-
-                b.HasIndex("StoredName")
-                    .IsUnique()
-                    .HasDatabaseName("UQ_EmployeeDocuments_StoredName");
-
-                b.ToTable("EmployeeDocuments");
-            });
-
         modelBuilder.Entity("Payroll.Data.EmployeeEntity", b =>
             {
                 b.Property<string>("StaffId")
@@ -185,11 +124,6 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("DepartmentId")
                     .HasColumnType("int");
-
-                b.Property<string>("Email")
-                    .HasMaxLength(100)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(100)");
 
                 b.Property<DateOnly?>("ExitDate")
                     .HasColumnType("date");
@@ -345,24 +279,6 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
                         RentReliefCap = 500000m,
                         RentReliefRate = 0.20m
                     });
-            });
-
-        modelBuilder.Entity("Payroll.Data.PayslipEmailEntity", b =>
-            {
-                b.Property<int>("PayRunId")
-                    .HasColumnType("int");
-
-                b.Property<string>("StaffId")
-                    .HasMaxLength(10)
-                    .IsUnicode(false)
-                    .HasColumnType("varchar(10)");
-
-                b.Property<DateTime>("SentAt")
-                    .HasColumnType("datetime2(0)");
-
-                b.HasKey("PayRunId", "StaffId");
-
-                b.ToTable("PayslipEmails");
             });
 
         modelBuilder.Entity("Payroll.Data.PayslipEntity", b =>
@@ -622,18 +538,6 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Employee");
             });
 
-        modelBuilder.Entity("Payroll.Data.EmployeeDocumentEntity", b =>
-            {
-                b.HasOne("Payroll.Data.EmployeeEntity", "Employee")
-                    .WithMany()
-                    .HasForeignKey("StaffId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("FK_EmployeeDocuments_Employees");
-
-                b.Navigation("Employee");
-            });
-
         modelBuilder.Entity("Payroll.Data.EmployeeEntity", b =>
             {
                 b.HasOne("Payroll.Data.DepartmentEntity", "Department")
@@ -644,18 +548,6 @@ partial class PayrollDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("FK_Employees_Departments");
 
                 b.Navigation("Department");
-            });
-
-        modelBuilder.Entity("Payroll.Data.PayslipEmailEntity", b =>
-            {
-                b.HasOne("Payroll.Data.PayslipEntity", "Payslip")
-                    .WithOne()
-                    .HasForeignKey("Payroll.Data.PayslipEmailEntity", "PayRunId", "StaffId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("FK_PayslipEmails_Payslips");
-
-                b.Navigation("Payslip");
             });
 
         modelBuilder.Entity("Payroll.Data.PayslipEntity", b =>

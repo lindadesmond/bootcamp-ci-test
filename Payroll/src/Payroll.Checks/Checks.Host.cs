@@ -34,7 +34,7 @@ public static partial class Checks
             logs);
         try
         {
-            using HttpClient http = new() { BaseAddress = new(Address(app)) };
+            using HttpClient http = Client(app);
             await EndpointsAsync(http);
             await ErrorsAsync(http);
             await CorrelationAsync(http);
@@ -240,7 +240,7 @@ public static partial class Checks
         WebApplication app = await StartWebAsync(Settings(down), null);
         try
         {
-            using HttpClient http = new() { BaseAddress = new(Address(app)) };
+            using HttpClient http = Client(app);
             await ExpectAsync("Database down: GET /health is 503 Unhealthy",
                 "503 Unhealthy",
                 async () =>
@@ -249,16 +249,17 @@ public static partial class Checks
                     return $"{(int)r.StatusCode} " +
                         await r.Content.ReadAsStringAsync();
                 });
-            await ExpectAsync("Database down: 500, a traceId, no error text",
-                "500 True False",
+            await ExpectAsync("Database down: 5xx, a traceId, no error text",
+                "True True False",
                 async () =>
                 {
                     HttpResponseMessage r = await http.GetAsync("/api/runs");
                     string body = await r.Content.ReadAsStringAsync();
                     bool leaks = body.Contains("SqlException")
                         || body.Contains("127.0.0.1");
-                    return $"{(int)r.StatusCode} {body.Contains("traceId")} " +
-                        $"{leaks}";
+                    // 500 until Week 14, 503 since
+                    return $"{(int)r.StatusCode is 500 or 503} " +
+                        $"{body.Contains("traceId")} {leaks}";
                 });
         }
         finally
@@ -294,10 +295,7 @@ public static partial class Checks
                     connectionString, ("Payroll:ReportMonths", "2")), null);
                 try
                 {
-                    using HttpClient http = new()
-                    {
-                        BaseAddress = new(Address(app)),
-                    };
+                    using HttpClient http = Client(app);
                     JsonElement runs = await GetJsonAsync(http, "/api/runs");
                     return string.Join(' ', runs.EnumerateArray()
                         .Select(r => r.GetProperty("month").GetString()));
@@ -317,7 +315,7 @@ public static partial class Checks
             ("RequestTiming:SlowRequestMilliseconds", "0")), logs);
         try
         {
-            using HttpClient http = new() { BaseAddress = new(Address(app)) };
+            using HttpClient http = Client(app);
             await http.GetAsync("/api/runs/2027-03/compare");
             Expect("A request slower than the limit is a warning (201)",
                 "Warning 0",
@@ -334,7 +332,7 @@ public static partial class Checks
         }
     }
 
-    // Earlier weeks: a check of your own below this line (MyCheck)
+    // TODO 11: add one check of your own below this line (MyCheck)
     private static async Task MyCheckAsync(string connectionString)
     {
         await ExpectAsync("MyCheck: /api/runs/2027-02 has 15 people", 15,
@@ -344,10 +342,7 @@ public static partial class Checks
                     Settings(connectionString), null);
                 try
                 {
-                    using HttpClient http = new()
-                    {
-                        BaseAddress = new(Address(app)),
-                    };
+                    using HttpClient http = Client(app);
                     JsonElement run = await GetJsonAsync(http,
                         "/api/runs/2027-02");
                     return run.GetProperty("totals").GetProperty("people")
@@ -375,12 +370,73 @@ public static partial class Checks
             ["Payroll:ReportMonths"] = "12",
             ["RequestTiming:SlowRequestMilliseconds"] = "500",
             ["ConnectionStrings:Payroll"] = connectionString,
+            // Week 10: the token settings. A new random key each run: the
+            // checks never keep a secret anywhere.
+            ["Jwt:Issuer"] = "SahelPayroll",
+            ["Jwt:Audience"] = "SahelPayroll.Api",
+            ["Jwt:SigningKey"] = SigningKey,
+            ["Jwt:AccessTokenMinutes"] = "15",
         };
         foreach ((string key, string? value) in changes)
         {
             values[key] = value;
         }
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    private static readonly string SigningKey = Convert.ToBase64String(
+        System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+
+    // Week 10: a client that sends a token with these roles (HR and Payroll
+    // unless others are asked for), so the Week 7 and Week 9 checks can
+    // still call the API. The checks make the token THEMSELVES, with the
+    // same key and settings: it does not depend on your TokenIssuer.
+    private static HttpClient Client(WebApplication app,
+        params string[] roles) =>
+        Client(Address(app), roles.Length == 0
+            ? Token(["HR", "Payroll"], null)
+            : Token(roles, null));
+
+    private static HttpClient Client(string address, string? token)
+    {
+        HttpClient http = new() { BaseAddress = new(address) };
+        if (token is not null)
+        {
+            http.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        }
+        return http;
+    }
+
+    private static string Token(string[] roles, string? staffId,
+        DateTime? expires = null, string? key = null)
+    {
+        DateTime end = expires ?? DateTime.UtcNow.AddMinutes(15);
+        Dictionary<string, object> claims = new()
+        {
+            ["sub"] = "checks",
+            ["name"] = "checks",
+            ["role"] = roles,
+        };
+        if (staffId is not null)
+        {
+            claims["staff_id"] = staffId;
+        }
+        return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler()
+            .CreateToken(new Microsoft.IdentityModel.Tokens
+                .SecurityTokenDescriptor
+            {
+                Issuer = "SahelPayroll",
+                Audience = "SahelPayroll.Api",
+                Claims = claims,
+                IssuedAt = end.AddMinutes(-15),
+                NotBefore = end.AddMinutes(-15),
+                Expires = end,
+                SigningCredentials = new(
+                    new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
+                        System.Text.Encoding.UTF8.GetBytes(key ?? SigningKey)),
+                    Microsoft.IdentityModel.Tokens.SecurityAlgorithms
+                        .HmacSha256),
+            });
     }
 
     // ValidateOnBuild: every registered service can be made, now.
@@ -394,11 +450,13 @@ public static partial class Checks
             ValidateScopes = true,
         });
 
-    // The real web app (Payroll.Web), on a free port, in Production
+    // The real web app (Payroll.Web), on a free port, in Production unless
+    // another environment is asked for
     private static async Task<WebApplication> StartWebAsync(
-        IConfiguration settings, LogCapture? logs)
+        IConfiguration settings, LogCapture? logs,
+        string environment = "Production")
     {
-        WebApplication app = PayrollWeb.Build(["--environment", "Production"],
+        WebApplication app = PayrollWeb.Build(["--environment", environment],
             builder =>
             {
                 builder.Configuration.AddConfiguration(settings);

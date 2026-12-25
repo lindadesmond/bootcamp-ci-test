@@ -41,15 +41,23 @@ jobs:
       - name: Publish, with the version inside
         run: |
           VERSION="${TAG#v}"  # v1.0.0 without the v
-          dotnet publish src/Payroll.Mvc -c Release -o out/web \
+          dotnet publish src/Payroll.Web -c Release -o out/web \
             -p:Version="$VERSION"
           dotnet publish src/Payroll.Cli -c Release -o out/cli \
             -p:Version="$VERSION"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the portal
+        working-directory: payroll-portal
+        run: npm ci && npx ng build
       - name: Pack
         run: |
           mkdir out/release
           (cd out/web && zip -qr "../release/payroll-web-$TAG.zip" .)
           (cd out/cli && zip -qr "../release/payroll-cli-$TAG.zip" .)
+          (cd ../payroll-portal/dist/payroll-portal/browser &&
+            zip -qr "$OLDPWD/out/release/payroll-portal-$TAG.zip" .)
           cd out/release && sha256sum -- *.zip | tee SHA256SUMS.txt
       - name: Create the release
         env:

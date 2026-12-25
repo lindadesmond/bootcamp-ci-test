@@ -1,5 +1,3 @@
-using Payroll.Domain;
-
 namespace Payroll.Data;
 
 // Entities: plain classes shaped like the tables, one object per row. EF Core
@@ -26,7 +24,6 @@ public class EmployeeEntity
     public DateOnly HireDate { get; set; }
     public DateOnly? ExitDate { get; set; }       // null: still here
     public decimal AnnualRent { get; set; }
-    public string? Email { get; set; }            // Week 13; null: none
 
     // Navigation properties: the rows in other tables that belong to this one
     public List<StatusChangeEntity> StatusChanges { get; set; } = [];
@@ -122,31 +119,6 @@ public class PayslipEntity
     public decimal Paye { get; set; }
     public decimal Net { get; set; }              // computed by SQL Server
     public decimal EmployerPension { get; set; }
-}
-
-// Week 13: one uploaded file. The file is in a folder, as StoredName.
-public class EmployeeDocumentEntity
-{
-    public int DocumentId { get; set; }
-    public string StaffId { get; set; } = "";
-    public EmployeeEntity Employee { get; set; } = null!;
-    public DocumentKind Kind { get; set; }        // kept as text
-    public string FileName { get; set; } = "";
-    public string StoredName { get; set; } = "";
-    public string ContentType { get; set; } = "";
-    public long Length { get; set; }
-    public DateTime UploadedAt { get; set; }
-    public string UploadedBy { get; set; } = "";
-}
-
-// Week 13: this payslip was e-mailed. The key is the payslip's own key, so
-// there can be only one row for each.
-public class PayslipEmailEntity
-{
-    public int PayRunId { get; set; }
-    public string StaffId { get; set; } = "";
-    public PayslipEntity Payslip { get; set; } = null!;
-    public DateTime SentAt { get; set; }
 }
 
 // One row of the view vw_PayRunTotals (Week 5). A view has no key, and EF

@@ -8,10 +8,8 @@ public interface IEmployeeDirectory
     // Every department's name, A to Z
     Task<List<string>> DepartmentsAsync();
 
-    // One page of the employees that match, ordered by name. Week 14: the
-    // token says "nobody is waiting for the answer any more"
-    Task<Page<EmployeeSummary>> SearchAsync(EmployeeSearch search,
-        CancellationToken cancellationToken = default);
+    // One page of the employees that match, ordered by name
+    Task<Page<EmployeeSummary>> SearchAsync(EmployeeSearch search);
 
     // One person, or null if there is no such staff id
     Task<EmployeeProfile?> FindAsync(string staffId);

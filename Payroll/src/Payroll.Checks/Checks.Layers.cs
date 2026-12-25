@@ -19,7 +19,7 @@ public static partial class Checks
     [
         "IEmployeeStore", "IPayRunStore", "IPayslipCrossCheck", "IStoreStatus",
         "IEmployeeDirectory", "IEmployeeRegistry", "IAccountStore",
-        "IDocumentRegister", "IPayslipMailLog",
+        "ITimesheets",
     ];
 
     private static readonly Assembly DomainCode = typeof(PayPeriod).Assembly;
@@ -83,7 +83,7 @@ public static partial class Checks
         MyRule();
     }
 
-    // Earlier weeks: a rule of your own below this line (MyRule)
+    // TODO 9: add one rule of your own below this line (MyRule)
     private static void MyRule()
     {
         Expect("MyRule: Storage never uses EF Core or SQL Server", "(none)",
