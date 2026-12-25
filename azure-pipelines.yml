@@ -23,49 +23,15 @@ stages:
         steps:
           - checkout: self
             clean: true       # your laptop remembers the last run. Forget it
-          - script: dotnet build Payroll.slnx -c $(configuration) -warnaserror
-            displayName: Build, and a warning is an error
-            workingDirectory: Payroll
-          - script: >-
-              dotnet test --project tests/Payroll.UnitTests
-              -c $(configuration) --no-build --report-xunit-trx
-              --results-directory "$(Agent.TempDirectory)/tests"
-            displayName: Unit tests
-            workingDirectory: Payroll
-          - script: >-
-              dotnet test --project tests/Payroll.WebTests
-              -c $(configuration) --no-build --report-xunit-trx
-              --results-directory "$(Agent.TempDirectory)/tests"
-            displayName: Web tests
-            workingDirectory: Payroll
-            env:
-              # A secret variable is NOT in the environment by itself
-              ConnectionStrings__Payroll: $(PayrollConnection)
-          - task: PublishTestResults@2
-            displayName: Show the results on the Tests tab
-            condition: succeededOrFailed()
-            inputs:
-              testResultsFormat: VSTest         # the name of the TRX format
-              testResultsFiles: "**/*.trx"
-              searchFolder: $(Agent.TempDirectory)/tests
-              failTaskOnMissingResultsFile: true
+          # 7a: build Payroll.slnx (workingDirectory: Payroll)
+          # 7b: the unit tests, with a TRX report in
+          #     "$(Agent.TempDirectory)/tests"
+          # 7c: the web tests; "env" hands them $(PayrollConnection)
+          # 7d: PublishTestResults@2, also when a test is red
+          - script: echo TODO 7 is not finished && exit 1
+            displayName: TODO 7
 
   # ---- TODO 8: pack it, but only what is on main ----
-  - stage: Pack
-    dependsOn: Test
-    condition: >-
-      and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-    jobs:
-      - job: Pack
-        displayName: Publish the web app
-        steps:
-          - checkout: self
-            clean: true
-          - script: >-
-              dotnet publish src/Payroll.Mvc -c $(configuration)
-              -o "$(Build.ArtifactStagingDirectory)/web"
-            displayName: Publish
-            workingDirectory: Payroll
-          - publish: $(Build.ArtifactStagingDirectory)/web
-            artifact: payroll-web
-            displayName: Keep it as an artifact
+  # A stage "Pack" that depends on Test, with a condition: the branch is
+  # refs/heads/main. dotnet publish, then "publish:" keeps the folder as the
+  # artifact payroll-web.

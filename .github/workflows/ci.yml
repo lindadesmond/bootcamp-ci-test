@@ -1,4 +1,6 @@
 # The gate: builds the payroll and runs every test, on every pull request.
+# An unfinished job is RED here. That is on purpose: a pipeline that is not
+# ready must never look green.
 name: CI
 
 on:
@@ -6,19 +8,14 @@ on:
     branches: [main]
   push:
     branches: [main]
-  workflow_call:              # release.yml asks for the same checks
+  workflow_call:              # release.yml asks for the same checks (Friday)
     secrets:
       CI_SA_PASSWORD:
         required: true
 
-# What this workflow may do with our repository: read it. Nothing else.
-permissions:
-  contents: read
+# TODO 2a: "permissions": this workflow may read the contents, nothing else
 
-# A new push to a pull request? Then nobody needs the old run any more.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# TODO 2b: "concurrency": a new push to a pull request stops the old run
 
 defaults:
   run:
@@ -32,89 +29,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: Payroll/global.json
-      - name: Build, and a warning is an error
-        run: dotnet build Payroll.slnx -c Release -warnaserror
-      - name: Unit tests
-        run: >-
-          dotnet test --project tests/Payroll.UnitTests -c Release --no-build
-          --results-directory "$PWD/TestResults" --report-xunit-html
-      # TODO 5: also when a test is red. THEN we want to read it.
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: unit-tests
-          path: Payroll/TestResults
-          retention-days: 7
+      # 2c: actions/setup-dotnet@v6 with the version from Payroll/global.json
+      #     (add "sdk" to that file first: booklet 1.3)
+      # 2d: build Payroll.slnx in Release; a warning is an error
+      # 2e: run tests/Payroll.UnitTests, and do not build it again
+      - name: TODO 2
+        run: echo "TODO 2 is not finished" && exit 1
+      # TODO 5: keep TestResults with actions/upload-artifact@v7, for 7 days,
+      #         also when a test is red
 
   # ---- TODO 3: the whole app, on a real SQL Server ----
-  web:
-    name: Web tests
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    services:
-      db:
-        image: mcr.microsoft.com/mssql/server:2025-latest
-        env:
-          ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
-          # sqlcmd reads its password from here: it is in no command line
-          SQLCMDPASSWORD: ${{ secrets.CI_SA_PASSWORD }}
-        ports:
-          - 1433:1433
-        # Started is not ready (Week 15): wait until it answers a question
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -U sa -b -Q 'SELECT 1'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: Payroll/global.json
-      - name: Web tests
-        env:
-          ConnectionStrings__Payroll: "Server=localhost,1433;User Id=sa;\
-            Password=${{ secrets.CI_SA_PASSWORD }};TrustServerCertificate=True"
-        run: >-
-          dotnet test --project tests/Payroll.WebTests -c Release
-          --results-directory "$PWD/TestResults" --report-xunit-html
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: web-tests
-          path: Payroll/TestResults
-          retention-days: 7
+  # A job "web" with a service "db": the image, two settings and the health
+  # check you know from Week 15's compose.yaml. The password is the secret
+  # CI_SA_PASSWORD. Then the web tests, with ConnectionStrings__Payroll.
 
-  # ---- TODO 4: would our tests notice a mistake? ----
-  break-it:
-    name: Break it on purpose
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: Payroll/global.json
-      - run: dotnet run tools/break-it.cs
+  # ---- TODO 4a: would our tests notice a mistake? ----
+  # A job "break-it": dotnet run tools/break-it.cs
 
-  # ---- TODO 4: ONE name for the merge rule, whatever we add above ----
-  gate:
-    name: gate
-    needs: [unit, web, break-it]
-    if: ${{ always() }}       # a skipped job counts as green!
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    steps:
-      - name: Every job above must have succeeded
-        working-directory: .  # there is no checkout here, so no Payroll/
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "$RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = "success" ] || exit 1
-          done
+  # ---- TODO 4b, Track B only: the Angular portal has tests too ----
+  # A job "portal": npm ci, npx ng test --watch=false, npx ng build
+
+  # ---- TODO 4c: ONE name for the merge rule, whatever we add above ----
+  # A job "gate" that needs all the others. It also runs when one of them
+  # failed, and then it is red.

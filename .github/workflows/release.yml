@@ -11,19 +11,15 @@ permissions:
 
 jobs:
   # ---- TODO 11a: the same gate as for a pull request ----
-  ci:
-    uses: ./.github/workflows/ci.yml
-    secrets:
-      CI_SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
+  # A job "ci" with "uses: ./.github/workflows/ci.yml", and hand it the secret
 
   # ---- TODO 11b: pack it, and publish it ----
   release:
     name: Release
-    needs: ci
+    # "needs": only when the gate is green
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    permissions:
-      contents: write         # this job only: it makes the release
+    # "permissions": this job, and only this one, writes (contents)
     defaults:
       run:
         working-directory: Payroll
@@ -35,25 +31,11 @@ jobs:
           fetch-depth: 0      # all branches: the next step needs main
       - name: Only what is on main is released
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: Payroll/global.json
-      - name: Publish, with the version inside
-        run: |
-          VERSION="${TAG#v}"  # v1.0.0 without the v
-          dotnet publish src/Payroll.Mvc -c Release -o out/web \
-            -p:Version="$VERSION"
-          dotnet publish src/Payroll.Cli -c Release -o out/cli \
-            -p:Version="$VERSION"
-      - name: Pack
-        run: |
-          mkdir out/release
-          (cd out/web && zip -qr "../release/payroll-web-$TAG.zip" .)
-          (cd out/cli && zip -qr "../release/payroll-cli-$TAG.zip" .)
-          cd out/release && sha256sum -- *.zip | tee SHA256SUMS.txt
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$TAG" out/release/*
-          --verify-tag --title "Payroll $TAG" --generate-notes
+      # .NET, as in ci.yml
+      # Publish the web app and Payroll.Cli into out/web and out/cli, with
+      #   -p:Version  (the tag without its v)
+      # Pack: payroll-web-$TAG.zip and payroll-cli-$TAG.zip in out/release
+      #   (Track B: payroll-portal-$TAG.zip too), and SHA256SUMS.txt
+      # gh release create "$TAG" out/release/* ...
+      - name: TODO 11
+        run: echo "TODO 11 is not finished" && exit 1
