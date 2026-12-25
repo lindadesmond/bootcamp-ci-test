@@ -17,23 +17,27 @@ public class FailureTests
         _app = app;
     }
 
-    [Fact]
-    public async Task A_crash_shows_a_friendly_page_and_no_secrets()
+    [Theory]
+    [InlineData(false, HttpStatusCode.InternalServerError)]   // a bug
+    [InlineData(true, HttpStatusCode.ServiceUnavailable)]     // it is away
+    public async Task A_failure_has_its_own_status_and_no_secrets(bool away,
+        HttpStatusCode expected)
     {
+        InvalidOperationException crash = new("Login failed on SQL-ABUJA-01");
         Mock<IPayRunStore> broken = new();
         broken.Setup(r => r.MonthTotalsAsync()).ThrowsAsync(
-            new InvalidOperationException("Login failed on SQL-ABUJA-01"));
+            away ? new PayrollUnavailableException(crash) : crash);
         await using WebApplicationFactory<Program> app =
             _app.WithWebHostBuilder(web => web.ConfigureTestServices(
                 services => services.AddScoped(_ => broken.Object)));
-        using Browser payroll = new(app);
+        using ApiCaller payroll = new(app);
         await payroll.SignInAsync("test.pay", _app.Password);
 
-        HttpResponseMessage answer = await payroll.GetAsync("/runs");
+        HttpResponseMessage answer = await payroll.GetAsync("/api/runs");
 
-        Assert.Equal(HttpStatusCode.InternalServerError, answer.StatusCode);
-        string page = await Browser.TextAsync(answer);
-        Assert.Contains("Something went wrong", page);
-        Assert.DoesNotContain("SQL-ABUJA-01", page);
+        Assert.Equal(expected, answer.StatusCode);
+        Assert.DoesNotContain("SQL-ABUJA-01",
+            await answer.Content.ReadAsStringAsync(
+                TestContext.Current.CancellationToken));
     }
 }

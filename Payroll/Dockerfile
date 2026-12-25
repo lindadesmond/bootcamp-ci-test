@@ -12,28 +12,23 @@ COPY src/Payroll.Cli/Payroll.Cli.csproj src/Payroll.Cli/
 COPY src/Payroll.Data/Payroll.Data.csproj src/Payroll.Data/
 COPY src/Payroll.Domain/Payroll.Domain.csproj src/Payroll.Domain/
 COPY src/Payroll.Hosting/Payroll.Hosting.csproj src/Payroll.Hosting/
-COPY src/Payroll.Mail/Payroll.Mail.csproj src/Payroll.Mail/
-COPY src/Payroll.Mvc/Payroll.Mvc.csproj src/Payroll.Mvc/
-COPY src/Payroll.Reports/Payroll.Reports.csproj src/Payroll.Reports/
 COPY src/Payroll.Storage/Payroll.Storage.csproj src/Payroll.Storage/
+COPY src/Payroll.Web/Payroll.Web.csproj src/Payroll.Web/
 # (--mount=type=cache: the packages stay on YOUR computer between builds.
 # With slow internet that is the difference between minutes and seconds.)
 RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet restore src/Payroll.Mvc && dotnet restore src/Payroll.Cli
+    dotnet restore src/Payroll.Web && dotnet restore src/Payroll.Cli
 
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.nuget/packages \
-    dotnet publish src/Payroll.Mvc -c Release --no-restore -o /out/web \
+    dotnet publish src/Payroll.Web -c Release --no-restore -o /out/web \
     && dotnet publish src/Payroll.Cli -c Release --no-restore -o /out/cli
 
 # ---- Stage 2: what both programs need. No SDK, no source code ----
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
-# /data: uploads, payslips. The other: the keys that sign the cookies.
-# Both are volumes (compose.yaml), and must belong to the app's user.
-RUN mkdir -p /data /home/app/.aspnet/DataProtection-Keys \
-    && chown -R $APP_UID /data /home/app/.aspnet
-ENV Documents__Folder=/data/documents Mail__Folder=/data/mail
+# /data is a volume (compose.yaml), and must belong to the app's user
+RUN mkdir -p /data && chown -R $APP_UID /data
 # From here on not "root": whoever breaks into the app is nobody special
 USER $APP_UID
 
@@ -47,4 +42,4 @@ ENTRYPOINT ["dotnet", "Payroll.Cli.dll"]
 FROM runtime AS web
 EXPOSE 8080
 COPY --from=build /out/web .
-ENTRYPOINT ["dotnet", "Payroll.Mvc.dll"]
+ENTRYPOINT ["dotnet", "Payroll.Web.dll"]

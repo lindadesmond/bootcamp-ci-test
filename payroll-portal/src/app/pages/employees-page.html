@@ -1,0 +1,45 @@
+<h1>Employees</h1>
+@if (can().changeStaff) {
+  <p><a class="button" routerLink="/employees/new">Add an employee</a></p>
+}
+
+<div class="filters">
+  <label>
+    Name or staff id
+    <input #box type="search" id="text" maxlength="50" [value]="text()"
+           (input)="text.set(box.value)" />
+  </label>
+  <label>
+    Department
+    <select #dept id="department" (change)="department.set(dept.value)">
+      <option value="">All</option>
+      @if (departments.hasValue()) {
+        @for (d of departments.value(); track d) {
+          <option>{{ d }}</option>
+        }
+      }
+    </select>
+  </label>
+</div>
+
+@if (list.error(); as error) {
+  <app-problem-message [error]="error" />
+  <button type="button" id="again" (click)="list.reload()">Try again</button>
+} @else if (shown(); as s) {
+  <p id="count">
+    @switch (s.totalCount) {
+      @case (0) { No employees }
+      @case (1) { 1 employee }
+      @default { {{ s.totalCount }} employees }
+    }
+  </p>
+  <div [attr.aria-busy]="list.isLoading()">
+    <app-employee-table [employees]="s.items" />
+  </div>
+  @if (s.totalPages > 1) {
+    <app-pager [page]="s.page" [totalPages]="s.totalPages"
+               (pageChange)="page.set($event)" />
+  }
+} @else {
+  <p id="loading">Loading…</p>
+}

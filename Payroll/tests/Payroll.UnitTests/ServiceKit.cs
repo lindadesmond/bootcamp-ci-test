@@ -12,18 +12,17 @@ public sealed class ServiceKit
 {
     public Mock<IEmployeeStore> Employees { get; } = new();
     public Mock<IPayRunStore> Runs { get; } = new();
-    public Mock<IPayrollFigures> Figures { get; } = new();
     public Mock<IEmployeeDirectory> Directory { get; } = new();
     public Mock<IEmployeeRegistry> Registry { get; } = new();
 
     public PayrollService Payroll() => new(Employees.Object, Runs.Object,
-        Mock.Of<IPayslipCrossCheck>(), Figures.Object,
+        Mock.Of<IPayslipCrossCheck>(),
         new PayrollCalculator(new NigeriaTaxRules2025()),
         Options.Create(new PayrollOptions()),
         NullLogger<PayrollService>.Instance);
 
     public EmployeeService Staff() => new(Directory.Object, Registry.Object,
-        Figures.Object, NullLogger<EmployeeService>.Instance);
+        NullLogger<EmployeeService>.Instance);
 
     // These people are in the database for that month
     public void People(PayPeriod month, params Employee[] people)

@@ -23,10 +23,6 @@ public class PayrollDbContext : DbContext
     public DbSet<TaxBandEntity> TaxBands => Set<TaxBandEntity>();
     public DbSet<PayRunEntity> PayRuns => Set<PayRunEntity>();
     public DbSet<PayslipEntity> Payslips => Set<PayslipEntity>();
-    public DbSet<EmployeeDocumentEntity> EmployeeDocuments =>
-        Set<EmployeeDocumentEntity>();
-    public DbSet<PayslipEmailEntity> PayslipEmails =>
-        Set<PayslipEmailEntity>();
     public DbSet<PayRunTotalsView> PayRunTotals => Set<PayRunTotalsView>();
 
     // The one place that says "SQL Server": the program and the checks both

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Payroll.Data;
 
-// Week 11 Track A: who may sign in (Track B made it in Week 10). ASP.NET Core Identity's tables
+// Week 10 Track B: who may sign in. ASP.NET Core Identity's tables
 // (AspNetUsers, AspNetRoles, AspNetUserRoles, ...) plus our RefreshTokens,
 // in the SAME database as the payroll but in a context of their own: the
 // payroll's conventions (every string VARCHAR(10)) would cut a password hash
@@ -77,8 +77,7 @@ public class PayrollUser : IdentityUser
     public string? StaffId { get; set; }
 }
 
-// One refresh token (for Track B's API; this app signs in with a cookie, but
-// the same database can serve both). Only its SHA-256 hash is stored: someone who reads
+// One refresh token. Only its SHA-256 hash is stored: someone who reads
 // this table cannot use what they read. Revoked = used up (by a refresh),
 // signed out, or cancelled because a used token came back.
 public class RefreshTokenEntity

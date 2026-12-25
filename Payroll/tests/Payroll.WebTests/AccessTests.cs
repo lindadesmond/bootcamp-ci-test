@@ -2,7 +2,7 @@ using System.Net;
 
 namespace Payroll.WebTests;
 
-// TODO 8. Who may open what: the whole table, not one lucky example.
+// TODO 8. Who may ask what: the whole table, not one lucky example.
 public class AccessTests
 {
     private readonly PayrollApp _app;
@@ -13,62 +13,51 @@ public class AccessTests
     }
 
     [Theory]
-    [InlineData("test.hr", "/employees", true)]
-    [InlineData("test.hr", "/runs", false)]
-    [InlineData("test.hr", "/dashboard", false)]
-    [InlineData("test.pay", "/employees", true)]
-    [InlineData("test.pay", "/employees/new", false)]
-    [InlineData("test.pay", "/runs/2027-03", true)]
-    [InlineData("test.self", "/employees", false)]
-    [InlineData("test.self", "/runs", false)]
-    [InlineData("test.self", "/my-payslips", true)]
-    public async Task Each_role_opens_its_own_pages(string user, string page,
+    [InlineData("test.hr", "/api/employees", true)]
+    [InlineData("test.hr", "/api/runs", false)]
+    [InlineData("test.hr", "/api/employees/SF001/payslips", false)]
+    [InlineData("test.pay", "/api/employees", true)]
+    [InlineData("test.pay", "/api/employees/SF001/payslips", true)]
+    [InlineData("test.pay", "/api/runs/2027-03", true)]
+    [InlineData("test.self", "/api/employees", false)]
+    [InlineData("test.self", "/api/runs", false)]
+    [InlineData("test.self", "/api/me/payslips", true)]
+    public async Task Each_role_reads_its_own_data(string user, string url,
         bool allowed)
     {
-        using Browser browser = new(_app);
-        await browser.SignInAsync(user, _app.Password);
+        using ApiCaller caller = new(_app);
+        await caller.SignInAsync(user, _app.Password);
 
-        HttpResponseMessage answer = await browser.GetAsync(page);
+        HttpResponseMessage answer = await caller.GetAsync(url);
 
-        if (allowed)
-        {
-            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
-        }
-        else
-        {
-            Assert.Equal("/account/denied",
-                answer.Headers.Location?.AbsolutePath);
-        }
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden,
+            answer.StatusCode);
     }
 
     [Theory]
-    [InlineData("/")]
-    [InlineData("/employees")]
-    [InlineData("/runs/2027-03")]
-    [InlineData("/my-payslips")]
-    public async Task A_stranger_is_sent_to_the_sign_in_page(string page)
+    [InlineData("/api/about")]
+    [InlineData("/api/employees")]
+    [InlineData("/api/runs/2027-03")]
+    [InlineData("/api/me/payslips")]
+    public async Task A_stranger_is_told_401(string url)
     {
-        using Browser browser = new(_app);
+        using ApiCaller caller = new(_app);
 
-        HttpResponseMessage answer = await browser.GetAsync(page);
+        HttpResponseMessage answer = await caller.GetAsync(url);
 
-        Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
-        Assert.Equal("/account/sign-in",
-            answer.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Unauthorized, answer.StatusCode);
     }
 
     [Fact]
-    public async Task A_wrong_password_gives_no_cookie()
+    public async Task A_wrong_password_gives_no_token()
     {
-        using Browser browser = new(_app);
+        using ApiCaller caller = new(_app);
 
-        HttpResponseMessage answer = await browser.PostAsync(
-            "/account/sign-in", ("UserName", "test.self"),
-            ("Password", "Wrong-password-1"));
+        HttpResponseMessage answer = await caller.PostAsync(
+            "/api/auth/sign-in",
+            new { userName = "test.self", password = "Wrong-password-1" });
 
-        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);   // the form again
-        Assert.False(answer.Headers.TryGetValues("Set-Cookie",
-            out IEnumerable<string>? cookies)
-            && cookies.Any(c => c.StartsWith("payroll.signin")));
+        Assert.Equal(HttpStatusCode.Unauthorized, answer.StatusCode);
+        Assert.Equal("signin.failed", await ApiCaller.CodeAsync(answer));
     }
 }

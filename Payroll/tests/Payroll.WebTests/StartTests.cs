@@ -3,7 +3,7 @@ using System.Net;
 namespace Payroll.WebTests;
 
 // Given. Red until TODO 7 is done: then the app starts, with a database of
-// its own, and shows its first page.
+// its own, and says that it is healthy.
 public class StartTests
 {
     private readonly PayrollApp _app;
@@ -14,11 +14,11 @@ public class StartTests
     }
 
     [Fact]
-    public async Task The_app_starts_and_shows_the_sign_in_page()
+    public async Task The_app_starts_and_is_healthy()
     {
-        using Browser browser = new(_app);
+        using ApiCaller caller = new(_app);
 
-        HttpResponseMessage answer = await browser.GetAsync("/account/sign-in");
+        HttpResponseMessage answer = await caller.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
     }

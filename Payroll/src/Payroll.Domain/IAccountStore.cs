@@ -1,9 +1,9 @@
 namespace Payroll.Domain;
 
-// A port (Week 11 Track A): the people who may SIGN IN. Not the same as the
-// employees: an HR officer signs in but may not be on this payroll, and
-// most employees never sign in. Payroll.Data answers it with ASP.NET Core
-// Identity's tables.
+// A port (Week 10 Track B): the people who may SIGN IN, and the refresh
+// tokens they hold. Not the same as the employees: an HR officer signs in
+// but may not be on this payroll, and most employees never sign in.
+// Payroll.Data answers it with ASP.NET Core Identity's tables.
 public interface IAccountStore
 {
     // The account, if the password is right and the account is not locked.
@@ -19,12 +19,23 @@ public interface IAccountStore
     Task<Result<Account>> AddAsync(string userName, string password,
         string role, string? staffId);
 
-    // The account that was removed or unlocked; null if there is none
-    Task<Account?> RemoveAsync(string userName);
+    // Refresh tokens are stored as a SHA-256 hash, never as themselves
+    Task SaveRefreshTokenAsync(string accountId, string tokenHash,
+        DateTimeOffset expires);
 
-    Task<Account?> UnlockAsync(string userName);
+    Task<RefreshTokenRecord?> FindRefreshTokenAsync(string tokenHash);
+
+    // Marks one token used. False if it was already used or revoked (two
+    // refreshes racing each other): only one of them may win.
+    Task<bool> RevokeRefreshTokenAsync(string tokenHash, DateTimeOffset when);
+
+    // Every token the account holds: signs it out everywhere
+    Task RevokeAllRefreshTokensAsync(string accountId, DateTimeOffset when);
 }
 
 // Who signed in: their roles, and (for an employee) their own staff id
 public sealed record Account(string Id, string UserName,
     IReadOnlyList<string> Roles, string? StaffId);
+
+public sealed record RefreshTokenRecord(string AccountId,
+    DateTimeOffset Expires, DateTimeOffset? Revoked);

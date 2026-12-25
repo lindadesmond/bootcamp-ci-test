@@ -4,16 +4,19 @@ using Payroll.Domain;
 
 namespace Payroll.Data;
 
-// The adapter behind the IAccountStore port (Week 11 Track A). Identity's
+// The adapter behind the IAccountStore port (Week 10 Track B). Identity's
 // UserManager does the hard parts: hashing passwords (PBKDF2, salted, many
 // rounds), checking them, counting failures and locking the account.
 internal sealed class IdentityAccountStore : IAccountStore
 {
     private readonly UserManager<PayrollUser> _users;
+    private readonly AccountsDbContext _db;
 
-    public IdentityAccountStore(UserManager<PayrollUser> users)
+    public IdentityAccountStore(UserManager<PayrollUser> users,
+        AccountsDbContext db)
     {
         _users = users;
+        _db = db;
     }
 
     public async Task<Account?> CheckPasswordAsync(string userName,
@@ -72,30 +75,39 @@ internal sealed class IdentityAccountStore : IAccountStore
         return Result<Account>.Success(await ToAccountAsync(user));
     }
 
-    public async Task<Account?> RemoveAsync(string userName)
+    public async Task SaveRefreshTokenAsync(string accountId, string tokenHash,
+        DateTimeOffset expires)
     {
-        PayrollUser? user = await _users.FindByNameAsync(userName);
-        if (user is null)
+        _db.RefreshTokens.Add(new RefreshTokenEntity
         {
-            return null;
-        }
-        Account account = await ToAccountAsync(user);
-        await _users.DeleteAsync(user);
-        return account;
+            UserId = accountId,
+            TokenHash = tokenHash,
+            Created = DateTimeOffset.UtcNow,
+            Expires = expires,
+        });
+        await _db.SaveChangesAsync();
     }
 
-    // An administrator need not wait 15 minutes: end the lockout now
-    public async Task<Account?> UnlockAsync(string userName)
-    {
-        PayrollUser? user = await _users.FindByNameAsync(userName);
-        if (user is null)
-        {
-            return null;
-        }
-        await _users.SetLockoutEndDateAsync(user, null);
-        await _users.ResetAccessFailedCountAsync(user);
-        return await ToAccountAsync(user);
-    }
+    public Task<RefreshTokenRecord?> FindRefreshTokenAsync(string tokenHash) =>
+        _db.RefreshTokens.AsNoTracking()
+            .Where(t => t.TokenHash == tokenHash)
+            .Select(t => new RefreshTokenRecord(t.UserId, t.Expires, t.Revoked))
+            .SingleOrDefaultAsync();
+
+    // One UPDATE ... WHERE Revoked IS NULL: if two requests use the same
+    // token at once, the database lets only one of them change the row
+    public async Task<bool> RevokeRefreshTokenAsync(string tokenHash,
+        DateTimeOffset when) =>
+        await _db.RefreshTokens
+            .Where(t => t.TokenHash == tokenHash && t.Revoked == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.Revoked, when))
+        == 1;
+
+    public Task RevokeAllRefreshTokensAsync(string accountId,
+        DateTimeOffset when) =>
+        _db.RefreshTokens
+            .Where(t => t.UserId == accountId && t.Revoked == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.Revoked, when));
 
     private async Task<Account> ToAccountAsync(PayrollUser user) =>
         new(user.Id, user.UserName!,

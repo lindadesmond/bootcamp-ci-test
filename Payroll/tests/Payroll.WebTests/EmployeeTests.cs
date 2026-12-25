@@ -1,9 +1,10 @@
 using System.Net;
+using System.Text.Json;
 
 namespace Payroll.WebTests;
 
-// TODO 9. A whole journey: from the form, through the rules, into SQL Server
-// and back onto a page.
+// TODO 9. A whole journey: from the JSON, through the rules, into SQL Server
+// and back.
 public class EmployeeTests
 {
     private readonly PayrollApp _app;
@@ -15,70 +16,82 @@ public class EmployeeTests
 
     // Every test adds somebody of its OWN (the staff id): the tests share
     // one database and run at the same time
-    private static (string, string)[] NewPerson(string staffId, string name,
-        string hired = "2027-04-01") =>
-    [
-        ("StaffId", staffId), ("Name", name), ("Department", "Sales"),
-        ("Kind", "Salaried"), ("HireDate", hired), ("AnnualRent", "0"),
-        ("Basic", "200000"), ("Housing", "80000"), ("Transport", "40000"),
-        ("Other", "0"), ("JoinsNhf", "false"),
-    ];
+    private static object NewPerson(string staffId, string name,
+        string hired = "2027-04-01", int basic = 200_000) => new
+        {
+            staffId,
+            name,
+            department = "Sales",
+            kind = "Salaried",
+            hireDate = hired,
+            annualRent = 0,
+            salary = new
+            {
+                basic, housing = 0, transport = 0, other = 0,
+                joinsNhf = false,
+            },
+        };
 
     [Fact]
-    public async Task Somebody_who_is_added_is_on_the_list()
+    public async Task Somebody_is_added_corrected_and_read_back()
     {
-        using Browser hr = new(_app);
+        using ApiCaller hr = new(_app);
         await hr.SignInAsync("test.hr", _app.Password);
 
-        HttpResponseMessage added = await hr.PostAsync("/employees/new",
-            NewPerson("TA001", "Kemi Balogun"));
+        HttpResponseMessage added = await hr.PostAsync("/api/employees",
+            NewPerson("TB001", "Kemi Balogun"));
+        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        string url = added.Headers.Location!.PathAndQuery;
 
-        Assert.Equal("/employees/TA001",
-            added.Headers.Location?.OriginalString);
-        Assert.Contains("Kemi Balogun",
-            await hr.ReadAsync("/employees?q=TA001"));
+        HttpResponseMessage saved = await hr.PutAsync(url,
+            new { name = "Kemi Ade", department = "HR", annualRent = 0 });
+        Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+
+        JsonElement kemi = await ApiCaller.JsonAsync(await hr.GetAsync(url));
+        Assert.Equal("Kemi Ade", kemi.GetProperty("name").GetString());
+        Assert.Equal("HR", kemi.GetProperty("department").GetString());
     }
 
     [Fact]
-    public async Task A_name_is_text_and_never_a_script()
+    public async Task A_field_we_never_offered_is_refused()
     {
-        using Browser hr = new(_app);
+        using ApiCaller hr = new(_app);
         await hr.SignInAsync("test.hr", _app.Password);
 
-        await hr.PostAsync("/employees/new",
-            NewPerson("TA002", "<script>alert(1)</script>"));
+        HttpResponseMessage answer = await hr.PutAsync("/api/employees/SF001",
+            new { name = "Amaka Obi", department = "Finance",
+                annualRent = 0, status = "Exited" });
 
-        string page = await hr.ReadAsync("/employees/TA002");
-        Assert.Contains("&lt;script&gt;alert(1)", page);
-        Assert.DoesNotContain("<script>alert(1)", page);
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
     [Fact]
     public async Task Nobody_joins_in_a_paid_month()
     {
-        using Browser hr = new(_app);
+        using ApiCaller hr = new(_app);
         await hr.SignInAsync("test.hr", _app.Password);
 
-        HttpResponseMessage answer = await hr.PostAsync("/employees/new",
-            NewPerson("TA003", "Too Late", hired: "2027-03-31"));
+        HttpResponseMessage answer = await hr.PostAsync("/api/employees",
+            NewPerson("TB003", "Too Late", hired: "2027-03-31"));
 
-        // The form again, with the reason - and nobody was added
-        Assert.Contains("already been paid", await Browser.TextAsync(answer));
+        // 409 with the reason - and nobody was added
+        Assert.Equal(HttpStatusCode.Conflict, answer.StatusCode);
+        Assert.Equal("month.paid", await ApiCaller.CodeAsync(answer));
         Assert.Equal(HttpStatusCode.NotFound,
-            (await hr.GetAsync("/employees/TA003")).StatusCode);
+            (await hr.GetAsync("/api/employees/TB003")).StatusCode);
     }
 
     [Fact]
-    public async Task A_form_without_our_token_is_refused()
+    public async Task A_salary_below_the_minimum_wage_is_refused()
     {
-        using Browser hr = new(_app);
+        using ApiCaller hr = new(_app);
         await hr.SignInAsync("test.hr", _app.Password);
 
-        HttpResponseMessage answer = await hr.PostWithoutTokenAsync(
-            "/employees/new", NewPerson("TA004", "From Another Site"));
+        HttpResponseMessage answer = await hr.PostAsync("/api/employees",
+            NewPerson("TB004", "Paid Too Little", basic: 69_999));
 
         Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await hr.GetAsync("/employees/TA004")).StatusCode);
+        Assert.Equal("employee.minimumWage",
+            await ApiCaller.CodeAsync(answer));
     }
 }

@@ -1,4 +1,4 @@
-// Checks for Payroll.Domain, Storage, Data, Hosting and Web - Week 15 lab
+// Checks for Payroll.Domain, Storage, Data, Hosting and Web - Week 8 lab
 // (reference). Run: dotnet run
 // Domain checks need no files; storage checks use a temporary folder;
 // database checks build their own database, SahelPayrollChecks, from the

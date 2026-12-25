@@ -1,4 +1,4 @@
-// Payroll - Week 15 Track A lab (reference)
+// Payroll - Week 15 Track B lab (reference)
 // Files (Week 4):
 //   dotnet run -- run samples/2027-01 2027-01   pay January from the CSV files
 //   dotnet run -- convert samples/2027-03 employees.json
@@ -8,14 +8,11 @@
 //   dotnet run -- db run 2027-01                      pay it, save the run
 //   dotnet run -- db report                           the report, from SQL
 //   dotnet run -- db compare 2027-03     C# and usp_RunMonthlyPayroll agree?
-//   dotnet run -- db emails samples/emails.csv   where payslips go (Week 13)
-// Accounts (Week 11; first: dotnet ef database update --context
+// Accounts (Week 10; first: dotnet ef database update --context
 // AccountsDbContext). The password is typed, never put on the command line:
 //   dotnet run -- users add amina.hr HR
 //   dotnet run -- users add amaka.self Employee SF001
 //   dotnet run -- users list
-//   dotnet run -- users unlock amina.hr     after five wrong passwords
-//   dotnet run -- users remove amaka.self
 // The web app (Week 7) is src/Payroll.Web: the same AddPayroll, over HTTP.
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
@@ -66,17 +63,11 @@ try
         ["db", "report"] => await DbReportAsync(host.Services),
         ["db", "compare", string month] =>
             await DbCompareAsync(host.Services, month),
-        ["db", "emails", string file] =>
-            await DbEmailsAsync(host.Services, file),
         ["users", "add", string userName, string role] =>
             await UsersAddAsync(host.Services, userName, role, null),
         ["users", "add", string userName, string role, string staffId] =>
             await UsersAddAsync(host.Services, userName, role, staffId),
         ["users", "list"] => await UsersListAsync(host.Services),
-        ["users", "unlock", string userName] => await UsersChangeAsync(
-            host.Services, "Unlocked", s => s.UnlockAsync(userName)),
-        ["users", "remove", string userName] => await UsersChangeAsync(
-            host.Services, "Removed", s => s.RemoveAsync(userName)),
         _ => Usage(),
     };
     await host.StopAsync();
@@ -238,39 +229,6 @@ static async Task<int> DbCompareAsync(IServiceProvider services, string month)
     return comparison.Agree ? 0 : 1;
 }
 
-// StaffId,Email - one person a line. Only the address changes; people who
-// have left stay as they are.
-static async Task<int> DbEmailsAsync(IServiceProvider services, string file)
-{
-    await using AsyncServiceScope scope = services.CreateAsyncScope();
-    EmployeeService employees = scope.ServiceProvider
-        .GetRequiredService<EmployeeService>();
-    int saved = 0;
-    int refused = 0;
-    foreach (string line in (await File.ReadAllLinesAsync(file)).Skip(1))
-    {
-        string[] fields = line.Split(',');
-        Result<EmployeeProfile> person = await employees.FindAsync(fields[0]);
-        if (person.IsSuccess)
-        {
-            person = await employees.UpdateAsync(fields[0], new(
-                person.Value.Name, person.Value.Department,
-                person.Value.AnnualRent, fields.ElementAtOrDefault(1)));
-        }
-        if (person.IsSuccess)
-        {
-            saved++;
-        }
-        else
-        {
-            refused++;
-            Console.WriteLine($"  {fields[0]}: {person.Error!.Message}");
-        }
-    }
-    Console.WriteLine($"Saved {saved} e-mail addresses, {refused} refused");
-    return refused == 0 ? 0 : 1;
-}
-
 static async Task<int> UsersAddAsync(IServiceProvider services,
     string userName, string role, string? staffId)
 {
@@ -333,18 +291,6 @@ static async Task<int> UsersListAsync(IServiceProvider services)
     return 0;
 }
 
-static async Task<int> UsersChangeAsync(IServiceProvider services,
-    string done, Func<AccountService, Task<Result<Account>>> change)
-{
-    await using AsyncServiceScope scope = services.CreateAsyncScope();
-    Result<Account> changed = await change(scope.ServiceProvider
-        .GetRequiredService<AccountService>());
-    Console.WriteLine(changed.IsSuccess
-        ? $"{done} {changed.Value.UserName}"
-        : changed.Error!.Message);
-    return changed.IsSuccess ? 0 : 1;
-}
-
 static int Usage()
 {
     Console.WriteLine(
@@ -356,11 +302,8 @@ static int Usage()
     Console.WriteLine("       dotnet run -- db run <yyyy-MM>");
     Console.WriteLine("       dotnet run -- db report");
     Console.WriteLine("       dotnet run -- db compare <yyyy-MM>");
-    Console.WriteLine("       dotnet run -- db emails <file.csv>");
     Console.WriteLine("       dotnet run -- users add <name> <HR|Payroll|" +
         "Employee> [staff id]");
     Console.WriteLine("       dotnet run -- users list");
-    Console.WriteLine("       dotnet run -- users unlock <name>");
-    Console.WriteLine("       dotnet run -- users remove <name>");
     return 2;
 }

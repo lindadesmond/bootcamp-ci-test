@@ -45,12 +45,12 @@ services:
       target: web
     environment:
       <<: *settings
+      Jwt__SigningKey: ${JWT_KEY:?put it in .env (see .env.example)}
     ports:
       # 127.0.0.1: your own computer, not everybody on the wifi
       - "127.0.0.1:8080:8080"
     volumes:
       - files:/data
-      - keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
       cli:
         condition: service_completed_successfully
@@ -59,4 +59,3 @@ services:
 volumes:
   sql:
   files:
-  keys:

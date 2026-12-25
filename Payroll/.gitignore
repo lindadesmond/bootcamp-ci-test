@@ -3,7 +3,6 @@ obj/
 .vs/
 *.user
 history/
-data/
 
 # Week 15: the passwords for Docker Compose
 .env

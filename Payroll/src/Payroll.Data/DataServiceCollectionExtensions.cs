@@ -15,14 +15,11 @@ public static class DataServiceCollectionExtensions
     {
         // Scoped (one per web request, or per command): the DbContext and
         // everything that holds it
+        // Week 14: "no connection" becomes one of our own exceptions
+        UnavailableInterceptor unavailable = new();
         services.AddDbContext<PayrollDbContext>((provider, options) =>
             PayrollDbContext.Configure(options, connectionString(provider))
-                .AddInterceptors(provider.GetRequiredService<QueryCounter>()));
-        // Week 14: one counter for each request. Asked for as IQueryCounter,
-        // it must be the SAME object that watches the DbContext.
-        services.AddScoped<QueryCounter>();
-        services.AddScoped<IQueryCounter>(provider =>
-            provider.GetRequiredService<QueryCounter>());
+                .AddInterceptors(unavailable));
         services.AddScoped<PayrollImporter>();
         services.AddScoped<IPayRunStore, DbRunHistory>();
         services.AddScoped<IEmployeeStore, DbEmployeeStore>();
@@ -31,15 +28,14 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<IStoreSetup, DbStoreSetup>();
         services.AddScoped<IEmployeeDirectory, DbEmployeeDirectory>();
         services.AddScoped<IEmployeeRegistry, DbEmployeeRegistry>();
-        services.AddScoped<IDocumentRegister, DbDocumentRegister>();
-        services.AddScoped<IPayslipMailLog, DbPayslipMailLog>();
-        services.AddScoped<IAnnualTax, DbAnnualTax>();
+        services.AddScoped<ITimesheets, DbTimesheets>();
 
-        // Week 11 Track A: the people who may sign in, with Identity.
-        // AddIdentityCore = users, passwords and lockout only. The cookie
-        // and the pages belong to the web layer: Payroll.Mvc.
+        // Week 10 Track B: the people who may sign in, with Identity.
+        // AddIdentityCore = users and passwords only: no cookies, no pages
+        // (the API hands out JWTs instead).
         services.AddDbContext<AccountsDbContext>((provider, options) =>
-            AccountsDbContext.Configure(options, connectionString(provider)));
+            AccountsDbContext.Configure(options, connectionString(provider))
+                .AddInterceptors(unavailable));
         services.AddIdentityCore<PayrollUser>(options =>
             {
                 options.Password.RequiredLength = 12;

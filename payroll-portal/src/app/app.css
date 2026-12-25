@@ -1,0 +1,62 @@
+header {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  padding: 0.8rem 1.5rem;
+  background: #1f3864;
+  color: white;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  padding: 0.2rem 0.1rem;
+}
+
+nav a.active {
+  border-bottom: 3px solid #ffc000;
+}
+
+#who {
+  margin-left: auto;
+}
+
+main {
+  max-width: 60rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+footer {
+  text-align: center;
+  color: #5f6368;
+  padding: 1rem;
+}
+
+#notice,
+.banner {
+  display: flex;
+  justify-content: space-between;
+  background: #e6f4ea;
+  border-left: 4px solid #1b5e20;
+  padding: 0.5rem 1rem;
+}
+
+#notice button,
+.banner button {
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* Week 14: something is wrong. After #notice: the same shape, red */
+.banner {
+  background: #fdecea;
+  border-left-color: #b3261e;
+}

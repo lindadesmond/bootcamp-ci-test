@@ -1,0 +1,139 @@
+/* For the whole portal. A component's own styles stay in that component. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #222;
+}
+
+h1 {
+  color: #1f3864;
+}
+
+h1 small {
+  color: #5f6368;
+  font-weight: normal;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+
+thead th {
+  background: #e8eef8;
+}
+
+.n {
+  text-align: right;
+}
+
+.filters {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.filters label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.filters input,
+.filters select {
+  font: inherit;
+  padding: 0.3rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 0.4rem;
+}
+
+dd {
+  margin: 0;
+}
+
+[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+/* Week 13: every form looks the same */
+form.boxes {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+}
+
+form.boxes label {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+}
+
+form.boxes .pair .tick {
+  grid-column: 1 / -1;
+}
+
+form.boxes label.tick {
+  display: flex;
+  gap: 0.5rem;
+}
+
+form.boxes fieldset {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid #ccc;
+}
+
+form.boxes .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+form.boxes input:not([type='radio'], [type='checkbox']),
+form.boxes select {
+  font: inherit;
+  padding: 0.4rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Angular puts these classes on every box of a reactive form */
+input.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched {
+  border: 2px solid #b3261e;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.actions button,
+a.button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+}
+
+a.button {
+  display: inline-block;
+  background: #1f3864;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+td app-field-error {
+  margin-left: 0.6rem;
+}

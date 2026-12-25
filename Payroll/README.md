@@ -1,13 +1,12 @@
-# Payroll (Week 15, Track A): tested, and in containers
+# Payroll (Week 15, Track B): tested, and in containers
 
-Last week's web app, with two test projects and a Docker set-up. The
-program itself has two small changes: the console command `db migrate`, and an
-error page of our own.
+Last week's API, with two test projects and a Docker set-up. The
+program itself has one small change: the console command `db migrate`.
 
 | New | What it is |
 |---|---|
 | `tests/Payroll.UnitTests` | 54 tests of the rules, without a database: under 2 seconds |
-| `tests/Payroll.WebTests` | 20 tests of the whole app, on a real SQL Server |
+| `tests/Payroll.WebTests` | 21 tests of the whole app, on a real SQL Server |
 | `tools/break-it.cs` | breaks one line at a time: do your tests notice? |
 | `Dockerfile`, `.dockerignore`, `compose.yaml`, `.env.example` | app + SQL Server with one command |
 | `tools/docker-check.cs` | ten questions about your containers |
@@ -40,14 +39,14 @@ Only one class: `--filter-class Payroll.UnitTests.TaxTests`.
 
 ## The containers
 
-Copy `.env.example` to `.env`, fill it in, and stop the app if it runs.
+Copy `.env.example` to `.env`, fill it in, and stop the API if it runs.
 
 ```
 docker compose up --build
 dotnet run tools/docker-check.cs
 ```
 
-The address is `http://localhost:8080`. This is a **new, empty**
+The address is `http://localhost:8080/health`. This is a **new, empty**
 SQL Server: your own one is not touched. Fill it in a second terminal:
 
 ```
@@ -73,53 +72,108 @@ The password in `.env` is set when the volume is made. A new one later does
 not change it: the app cannot sign in any more. In a training database, use
 `docker compose down -v` and start again.
 
-## 1. The connection string (once, as in Weeks 6-14)
+## Week 13: paying a month
+
+| Endpoint | Does | Answers |
+|---|---|---|
+| `GET /api/runs/next` | the next month to pay, its days, and the casual staff who need a timesheet | 200; 409 |
+| `POST /api/runs` | pays that month: `{ "month": "2027-04", "timesheets": [{ "staffId": "CW001", "daysWorked": 20 }] }` | 201; 400; 409 |
+
+Both need the Payroll role (the policy `ChangePay`). Months are paid in
+order, once. The codes: `run.paid`, `run.order`, `run.first` (409);
+`timesheet.missing`, `timesheet.unknown`, `timesheet.days` (400).
+
+**Have you set up Week 14's API?** This one uses the same database,
+the same secrets and the same port: stop yours, and start this one. There is
+no new migration. To pay April again later, set the database up once more
+(part 2).
+
+The rest of this file is Week 10's.
+
+## Week 10: securing the API
+
+Week 9's REST API (`Payroll.Web`, port **5207**) now needs a **token**. The
+people who may sign in are kept with **ASP.NET Core Identity** (users,
+hashed passwords, roles, lockout). Signing in gives two tokens:
+
+- an **access token**: a signed **JWT**, good for 15 minutes, sent with every
+  call as `Authorization: Bearer <token>`;
+- a **refresh token**: 32 random bytes, good for 7 days, swapped for a new
+  pair when the access token runs out. It works **once** (rotation); the
+  database keeps only its SHA-256 hash.
+
+| Method and URL | Does | Answers |
+|---|---|---|
+| `POST /api/auth/sign-in` | user name + password -> both tokens | 200; 400; 401 |
+| `POST /api/auth/refresh` | refresh token -> a NEW pair (the old one dies) | 200; 400; 401 |
+| `POST /api/auth/sign-out` | cancel a refresh token | 204 |
+| `GET /api/auth/me` | who the access token says you are | 200; 401 |
+| `GET /api/me/payslips[/2027-03]` | an Employee's OWN payslips (staff id from the token) | 200; 401; 403; 404 |
+
+Every other endpoint needs a token with the right **role**:
+
+| Endpoints | Policy | HR | Payroll | Employee |
+|---|---|---|---|---|
+| `GET /api/employees`, `/api/employees/{id}`, `/api/departments` | ReadStaff | yes | yes | 403 |
+| `POST`, `PUT`, `DELETE /api/employees...` | ChangeStaff | yes | 403 | 403 |
+| `GET /api/employees/{id}/payslips...`, `/api/runs...` | ReadPay | 403 | yes | 403 |
+| `POST /api/runs`, `GET /api/runs/next` | ChangePay | 403 | yes | 403 |
+| `GET /api/me/payslips...` | OwnPay | 403 | 403 | own only |
+| anything else (`/api/about`, `/api/auth/me`, `/api/client-errors`) | fallback: signed in | yes | yes | yes |
+| `/health`, sign-in, refresh, sign-out; Swagger (Development) | anonymous | | | |
+
+No token, or a bad one: **401**. A good token without the role: **403**.
+
+| Project | What is new in Week 10 |
+|---|---|
+| `src/Payroll.Domain` | the `IAccountStore` port; `Account`, `RefreshTokenRecord` |
+| `src/Payroll.Data` | `AccountsDbContext` (Identity's tables + `RefreshTokens`), `IdentityAccountStore`, the `Migrations/Accounts` migration |
+| `src/Payroll.Hosting` | `AccountService`: sign in, refresh (rotation, reuse detection), sign out, add an account; `PayrollRoles` |
+| `src/Payroll.Web` | `Auth/`: `JwtOptions`, `TokenIssuer`, `Policies`, `AuthEndpoints`; JwtBearer set-up and the Authorize button in `PayrollWeb.cs` |
+| `src/Payroll.Cli` | `users add` and `users list` |
+| `postman/` | signs in first; folder 3 tests roles and tokens |
+| `src/Payroll.Checks` | 284 known answers; `Checks.Auth.cs`, `Checks.Runs.cs`, `Checks.Portal.cs` |
+
+New packages: `Microsoft.AspNetCore.Authentication.JwtBearer` 11.0.1 (Web)
+and `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 11.0.1 (Data).
+`Payroll.Web.csproj` also names `Microsoft.Bcl.Cryptography` 10.0.16: the
+version JwtBearer brings in, 10.0.2, has a known vulnerability (NU1903).
+
+> Tax rules change. This is a training project: check the Nigeria Revenue
+> Service before using any figure for real pay. Every person and company
+> here is fictional.
+
+## 1. Secrets: the connection string and the signing key
+
+Neither goes in `appsettings.json` or in git.
 
 ```
 cd Payroll
 dotnet user-secrets set "ConnectionStrings:Payroll" "Server=localhost,1433;Database=SahelPayroll;User Id=sa;Password=YOUR-PASSWORD;TrustServerCertificate=True" --project src/Payroll.Cli
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/Payroll.Web
 ```
 
-Payroll.Mvc shares the same user-secrets id, so it finds the same value.
+(On Windows PowerShell, make the key with
+`[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`.)
+The key must be at least 32 characters: the app refuses to start without
+one. Anyone who has it can make tokens for any role.
 
-## 2. The database
-
-There are two sets of tables now, each with its own migrations: the payroll
-(`PayrollDbContext`) and the accounts (`AccountsDbContext`). So `dotnet ef`
-always needs `--context`.
+## 2. The database: two contexts now
 
 ```
 dotnet tool restore
 dotnet build
 dotnet ef database update --context PayrollDbContext --project src/Payroll.Data --startup-project src/Payroll.Cli
 dotnet ef database update --context AccountsDbContext --project src/Payroll.Data --startup-project src/Payroll.Cli
-```
-
-There is no new migration this week: after Week 13 there is nothing to do.
-`dotnet run -- db migrate` in `src/Payroll.Cli` does the same without `dotnet ef`.
-
-Skip this part if January to March are already paid:
-
-```
 cd src/Payroll.Cli
 dotnet run -- db import samples/2027-01 2027-01
 dotnet run -- db run 2027-01
 ```
 
-and the same for 2027-02 and 2027-03.
-
-Then the e-mail addresses (made up, at `example.com`: nobody can get them).
-14 of the 20 people have one:
-
-```
-dotnet run -- db emails samples/emails.csv
-```
+and the same for 2027-02 and 2027-03 (skip if they are already paid). With
+two contexts in one project, every `dotnet ef` command needs `--context`.
 
 ## 3. Accounts
-
-There is no "register" page: an administrator adds people. In
-`src/Payroll.Cli` (it asks for the password and does not show it: 12
-characters or more, with a capital, a small letter and a digit):
 
 ```
 dotnet run -- users add amina.hr HR
@@ -128,86 +182,55 @@ dotnet run -- users add amaka.self Employee SF001
 dotnet run -- users list
 ```
 
-`users unlock tunde.pay` ends a lockout; `users remove tunde.pay` deletes the
-account (the person's payroll records stay).
+Each asks for the password (at least 12 characters) and does not show it.
+An Employee account needs the staff id of someone on the payroll.
 
-## 4. The pages
+## 4. The API and Swagger UI
 
 ```
-cd src/Payroll.Mvc
+cd ../Payroll.Web
 dotnet run
 ```
 
-Open `http://localhost:5209` as `tunde.pay`: the home page twice, then
-**Annual tax**. The terminal shows one line for each page:
+Open `http://localhost:5207/swagger`. Call **sign-in** (it needs no token),
+copy `accessToken`, press **Authorize** and paste it: now the other
+endpoints work, as far as that role allows.
+
+`dotnet run -- db migrate` in `src/Payroll.Cli` brings both contexts up to
+date without `dotnet ef`.
+
+## 5. Postman
+
+**Import** both files in `postman/` and choose the environment **Local
+(your laptop)**. Type the three passwords into its `hrPassword`,
+`payPassword` and `selfPassword` values (they are marked secret and stay
+empty in the file). Then **Run collection**: folder 0 signs in as each
+role and keeps the tokens.
+
+With Newman, pass the passwords on the command line instead of saving them:
 
 ```
-GET Home.Index answered 200 in 474 ms, 4 queries
-GET Home.Index answered 200 in 5 ms, 0 queries
+npx newman run postman/SahelPayroll.postman_collection.json -e postman/local.postman_environment.json --env-var hrPassword=... --env-var payPassword=... --env-var selfPassword=...
 ```
 
-While developing, the browser shows the same: F12, **Network**, a page,
-**Timing**, "Server Timing".
+Five wrong passwords in a row lock an account for 15 minutes.
 
-Uploaded documents and written messages go to `data/`, beside `src`: personal
-data, so it belongs in `.gitignore` (Week 13).
-
-## The content policy
-
-| `Security:Csp` | What the browser does |
-|---|---|
-| `ReportOnly` | shows everything, and reports what breaks the policy |
-| `Enforce` | refuses it, and reports it. The default, and what `appsettings.json` says |
-
-A report is one line in the log:
-
-```
-/dashboard breaks the content policy: style-src-attr, inline
-```
-
-A new page? Read the browser's console and this log first. The answer is
-almost always "move it to a file of our own", not "allow more".
-
-## Sending real e-mail
-
-Leave `Mail:Mode` on `Folder` while you learn. For a mail server, `Mail:Mode`
-is `Smtp`, and the rest is a secret of each installation: never in
-`appsettings.json`.
-
-```
-cd src/Payroll.Mvc
-dotnet user-secrets set "Mail:Mode" "Smtp"
-dotnet user-secrets set "Mail:Host" "smtp.example.com"
-dotnet user-secrets set "Mail:Port" "587"
-dotnet user-secrets set "Mail:UserName" "YOUR-USER-NAME"
-dotnet user-secrets set "Mail:Password" "YOUR-PASSWORD"
-```
-
-`Mail:Security` is `StartTls` (port 587) unless you say `Tls` (port 465).
-`None` is only for the checks' own server. The app does not start with
-settings that are missing or make no sense.
-
-`SmtpMailSender` turns these into our own `MailNotSentException`:
-
-| Exception | When |
-|---|---|
-| `SocketException`, `IOException`, `TimeoutException` | no server there, or the line broke |
-| `SslHandshakeException` | the server's certificate is not good |
-| `NotSupportedException` | the server offers no encryption, and we insist |
-| `AuthenticationException` | wrong user name or password |
-| `CommandException`, `ProtocolException` | the server said no, or said nonsense |
-| `ServiceNotConnectedException` | the server hung up before we were done |
-
-## 5. The checks
+## 6. The checks
 
 ```
 dotnet run --project src/Payroll.Checks
 ```
 
-They build their own database, `SahelPayrollChecks`, and start the MVC app on
-a free port. They count queries, not milliseconds: a count is the same on
-every computer. What a real browser refuses, no check can say: look at the
-console (F12).
+They build their own database, `SahelPayrollChecks`, with their own
+accounts and a random signing key, start the API on a free port and call
+it with tokens of each role. They never use your passwords or your key.
+
+## Expected results
+
+Amaka (Employee, SF001) sees her own three payslips, net ₦335,935.00 each,
+and gets 403 for anyone else's. Tunde (Payroll) can read pay but not add
+anyone; Amina (HR) can add people but not read pay. A refresh token used
+twice cancels the account's other tokens too.
 
 ## The TODOs (starter)
 
@@ -223,9 +246,9 @@ A `Skip` is a test you still owe: replace it by your own.
 | 5 | `UnitTests/PayrollServiceTests.cs` | never pay a month twice | 46 |
 | 6 | `UnitTests/EmployeeServiceTests.cs` | the rules for somebody new | 54 |
 | 7 | `WebTests/PayrollApp.cs` | the app, with a database of its own | 1 web |
-| 8 | `WebTests/AccessTests.cs` | who may open what | 15 |
+| 8 | `WebTests/AccessTests.cs` | who may ask what | 15 |
 | 9 | `WebTests/EmployeeTests.cs` | a whole journey | 19 |
-| 10 | `WebTests/FailureTests.cs`, `Error.cshtml` | break it on purpose | 20 |
+| 10 | `WebTests/FailureTests.cs` | break it on purpose | 21 |
 | 11 | `Dockerfile`, `.dockerignore` | two small images | `docker build` |
 | 12 | `compose.yaml`, `.env` | the whole system | docker-check: 10 |
 

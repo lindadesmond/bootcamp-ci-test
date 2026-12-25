@@ -30,9 +30,6 @@ public sealed class PayrollApp : WebApplicationFactory<Program>, IAsyncLifetime
     // New for each run: no password in the source, not even one for tests
     public string Password { get; } = $"Test-{Guid.NewGuid():N}";
 
-    private readonly DirectoryInfo _files =
-        Directory.CreateTempSubdirectory("payroll-tests-");
-
     // TODO 7: a database of our own, and it goes away again.
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -45,9 +42,8 @@ public sealed class PayrollApp : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore",
             "Warning");
-        // Files and e-mail: a folder that is thrown away as well
-        builder.UseSetting("Documents:Folder", _files.FullName);
-        builder.UseSetting("Mail:Folder", _files.FullName);
+        // The key that signs the tokens: made up for this run
+        builder.UseSetting("Jwt:SigningKey", Guid.NewGuid().ToString("N"));
     }
 
     public override async ValueTask DisposeAsync()
@@ -60,7 +56,6 @@ public sealed class PayrollApp : WebApplicationFactory<Program>, IAsyncLifetime
             await db.Database.EnsureDeletedAsync();
         }
         await base.DisposeAsync();
-        _files.Delete(recursive: true);
     }
 
     // ---- given ----
