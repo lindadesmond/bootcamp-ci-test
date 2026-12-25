@@ -5,7 +5,7 @@ public sealed class NigeriaTaxRules2025 : ITaxRules
 {
     public const decimal RentReliefRate = 0.20m;
     public const decimal RentReliefCap = 500_000m;
-    public const decimal MinimumWage = 70_000m;
+    public const decimal MinimumWage = 80_000m;
     public const decimal TopRate = 0.26m;
     private static readonly decimal[] BandSizes =
         [800_000m, 2_200_000m, 9_000_000m, 13_000_000m, 25_000_000m];
