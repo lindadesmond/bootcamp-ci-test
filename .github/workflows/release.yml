@@ -50,7 +50,7 @@ jobs:
           node-version: 24
       - name: Build the portal
         working-directory: payroll-portal
-        run: npm ci && npx ng build
+        run: corepack enable npm && npm ci && npx ng build
       - name: Pack
         run: |
           mkdir out/release

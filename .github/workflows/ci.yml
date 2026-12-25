@@ -116,6 +116,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: payroll-portal/package-lock.json
+      # The npm that package.json names ("packageManager"). GitHub's newer
+      # one refused our package-lock.json: "works on my machine" again.
+      - run: corepack enable npm
       - run: npm ci
       - run: npx ng test --watch=false
       - run: npx ng build
