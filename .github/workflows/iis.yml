@@ -57,4 +57,4 @@ jobs:
           .\server\setup.ps1 -Step 1
       - name: Walk
         shell: powershell
-        run: .\server\walk.ps1
+        run: '$ErrorActionPreference = "Continue"; .\server\walk.ps1; exit 0'

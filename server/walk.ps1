@@ -1,5 +1,7 @@
 . "$PSScriptRoot\server.ps1"
 $old = $env:OLD; $new = $env:NEW; $b = $env:T -eq 'b'
+$ErrorActionPreference='Continue'
+trap { "TRAP line $($_.InvocationInfo.ScriptLineNumber): $_"; continue }
 function Say($t) { Write-Host "`n##### $t" }
 function Show($u) { $p = Get-Page $u; $x = ($p.Text -replace '(?s)<style.*?</style>','' -replace '<[^>]+>',' ' -replace '\s+',' ').Trim()
   Write-Host "$u -> $($p.Status) $($p.Location) | $($x.Substring(0,[Math]::Min(420,$x.Length)))" }

@@ -21,7 +21,7 @@ function Repair-All {
     if ($portal) { Copy-Item "$safe\config.json" $path -Force }
     Remove-WebConfigurationProperty @server `
         -AtElement @{ name = 'ConnectionStrings__Payroll' } `
-        -ErrorAction SilentlyContinue
+        -ErrorAction SilentlyContinue -WarningAction SilentlyContinue
     Add-WebConfigurationProperty @server -Value @{
         name = 'ConnectionStrings__Payroll'; value = $Connection }
     Invoke-Sql "ALTER LOGIN [$PoolUser] ENABLE"

@@ -68,7 +68,7 @@ function Set-Setting([string] $Name, [string] $Value) {
         "add[@name='$PoolName']/environmentVariables"
     $there = @{ PSPath = 'MACHINE/WEBROOT/APPHOST'; Filter = $list; Name = '.' }
     Remove-WebConfigurationProperty @there -AtElement @{ name = $Name } `
-        -ErrorAction SilentlyContinue
+        -ErrorAction SilentlyContinue -WarningAction SilentlyContinue
     Add-WebConfigurationProperty @there -Value @{
         name = $Name; value = $Value }
 }
@@ -135,7 +135,7 @@ function New-Https {
                 "DNS=localhost&IPAddress=$ip")
     }
     # Whoever trusts this file sees no warning. It holds no private key
-    Export-Certificate $mine -FilePath "$Root\payroll.cer" | Out-Null
+    Export-Certificate -Cert $mine -FilePath "$Root\payroll.cer" | Out-Null
     Import-Certificate "$Root\payroll.cer" `
         -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
 
