@@ -47,10 +47,11 @@ jobs:
         run: |
           [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest https://dotnet.microsoft.com/permalink/dotnetcore-current-windows-runtime-bundle-installer -OutFile C:\dl\hosting.exe
+          Invoke-WebRequest https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/11.0.1/dotnet-hosting-11.0.1-win.exe -OutFile C:\dl\hosting.exe
           (Get-Item C:\dl\hosting.exe).VersionInfo.ProductVersion
-          (Get-AuthenticodeSignature C:\dl\hosting.exe).SignerCertificate.Subject
-          Start-Process C:\dl\hosting.exe '/install /quiet /norestart' -Wait
+          if ((Get-FileHash C:\dl\hosting.exe -Algorithm SHA512).Hash -ne '4038270e0b243e3d580f9503a22cfb97844009a9e8119555d46c87088655315b8d80652bb7c0a0611d0474ae07b30b29c3d863155a54faa05c6aa26332fe380c') { throw 'hash' }
+          (Get-AuthenticodeSignature C:\dl\hosting.exe).Status
+          $p = Start-Process C:\dl\hosting.exe '/install /quiet /norestart' -Wait -PassThru; "exit $($p.ExitCode)"
           Invoke-WebRequest https://download.microsoft.com/download/1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi -OutFile C:\dl\rewrite.msi
           net stop was /y; net start w3svc
           .\server\setup.ps1 -Step 1

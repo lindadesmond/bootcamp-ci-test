@@ -43,12 +43,14 @@ public class FailureTests
     {
         using HttpClient server = _app.CreateClient();
 
-        Assert.Equal("Healthy", await server.GetStringAsync("/health"));
+        Assert.Equal("Healthy", await server.GetStringAsync("/health",
+            TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Health_says_so_when_the_database_is_gone()
     {
+        CancellationToken stop = TestContext.Current.CancellationToken;
         Mock<IStoreStatus> gone = new();
         gone.Setup(s => s.CanConnectAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -57,9 +59,11 @@ public class FailureTests
                 services => services.AddScoped(_ => gone.Object)));
         using HttpClient server = app.CreateClient();
 
-        HttpResponseMessage answer = await server.GetAsync("/health");
+        HttpResponseMessage answer = await server.GetAsync("/health",
+            stop);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.StatusCode);
-        Assert.Equal("Unhealthy", await answer.Content.ReadAsStringAsync());
+        Assert.Equal("Unhealthy",
+            await answer.Content.ReadAsStringAsync(stop));
     }
 }

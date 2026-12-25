@@ -8,7 +8,8 @@ param([ValidateRange(0, 5)] [int] $Step = 0, [string] $Version = 'v1.1.0')
 function Install-Iis {
     if (Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue) {
         # Windows Server
-        Install-WindowsFeature Web-Server, Web-Mgmt-Console | Out-Null
+        Install-WindowsFeature Web-Server, Web-Mgmt-Console,
+            Web-Scripting-Tools | Out-Null
     }
     else {
         # Windows 11
