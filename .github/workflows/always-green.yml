@@ -44,6 +44,12 @@ jobs:
           MSSQL_SA_PASSWORD: Payroll-Tests-2027
         ports:
           - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -U sa
+          -P Payroll-Tests-2027 -b -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
     defaults:
       run:
         working-directory: Payroll
@@ -54,8 +60,6 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: Payroll/global.json
-      - run: exit 1
-        name: Broken on purpose
       - name: Web tests
         run: >-
           dotnet test --project tests/Payroll.WebTests -c Release
