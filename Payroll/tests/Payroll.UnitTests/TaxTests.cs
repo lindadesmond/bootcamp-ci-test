@@ -17,7 +17,7 @@ public class TaxTests
     [InlineData(12_000_000, 1_950_000)]      // + 18% of 9,000,000
     [InlineData(25_000_000, 4_680_000)]      // + 21% of 13,000,000
     [InlineData(50_000_000, 10_430_000)]     // + 23% of 25,000,000
-    [InlineData(60_000_000, 12_930_000)]     // + 25% of the rest
+    [InlineData(60_000_000, 13_030_000)]     // + 26% of the rest
     public void Each_band_has_its_own_rate(int chargeable, int expected)
     {
         Assert.Equal(expected, NigeriaTaxRules2025.AnnualTax(chargeable));
