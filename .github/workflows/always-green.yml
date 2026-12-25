@@ -1,0 +1,77 @@
+# BUG HUNT. "Our pipeline has never been red!" This is a real pipeline, and
+# nothing in it is a typing mistake: GitHub accepts every line.
+# It has EIGHT mistakes. Four let broken code through; four are dangerous.
+# Do not copy it into .github/workflows. Read it.
+name: Always green
+
+on:
+  pull_request:
+
+permissions: write-all
+
+jobs:
+  unit:
+    name: Build and unit tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Payroll
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: Payroll/global.json
+      - name: What are we building?
+        run: echo "Building ${{ github.event.pull_request.title }}"
+      - name: Build
+        run: dotnet build Payroll.slnx -c Release
+      - name: Unit tests
+        run: >-
+          dotnet test --project tests/Payroll.UnitTests -c Release --no-build
+          || echo "Some tests are red, look at them later"
+
+  web:
+    name: Web tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    continue-on-error: true
+    services:
+      db:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Payroll-Tests-2027
+        ports:
+          - 1433:1433
+    defaults:
+      run:
+        working-directory: Payroll
+    env:
+      ConnectionStrings__Payroll: ${{ secrets.CI_CONNECTION }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: Payroll/global.json
+      - run: exit 1
+        name: Broken on purpose
+      - name: Web tests
+        run: >-
+          dotnet test --project tests/Payroll.WebTests -c Release
+          --results-directory "$PWD/TestResults" --report-xunit-html
+      - name: Keep the settings, to find out why a test is red
+        if: ${{ !cancelled() }}
+        run: env | sort > TestResults/settings.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: web-tests
+          path: Payroll/TestResults
+
+  gate:
+    name: gate-hunt
+    needs: [unit, web]
+    runs-on: ubuntu-26.04
+    steps:
+      - run: echo "Everything is green"
