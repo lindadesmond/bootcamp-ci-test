@@ -1,0 +1,87 @@
+@model NewEmployeeForm
+@{
+    ViewData["Title"] = "Add an employee";
+}
+
+<p><a asp-action="Index">&larr; All employees</a></p>
+<h1>Add an employee</h1>
+
+@* method="post": the form tag helper adds the anti-forgery token *@
+<form asp-action="Create" method="post" class="col-lg-8" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="StaffId" class="form-label"></label>
+            <input asp-for="StaffId" class="form-control" />
+            <span asp-validation-for="StaffId" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="HireDate" class="form-label"></label>
+            <input asp-for="HireDate" class="form-control" />
+            <span asp-validation-for="HireDate" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mt-3">
+        <partial name="_EmployeeFields" model="Model" />
+    </div>
+
+    <fieldset class="mb-3">
+        <legend class="h5">How they are paid</legend>
+        <div class="form-check">
+            <input asp-for="Kind" type="radio" value="Salaried" id="kind-salaried"
+                   class="form-check-input" />
+            <label for="kind-salaried" class="form-check-label">Salaried (monthly)</label>
+        </div>
+        <div class="form-check">
+            <input asp-for="Kind" type="radio" value="Daily" id="kind-daily"
+                   class="form-check-input" />
+            <label for="kind-daily" class="form-check-label">Daily-paid (casual)</label>
+        </div>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+    </fieldset>
+
+    <div class="card mb-3">
+        <div class="card-header">Salaried staff only</div>
+        <div class="card-body row g-3">
+            <div class="col-md-3">
+                <label asp-for="Basic" class="form-label"></label>
+                <input asp-for="Basic" class="form-control" />
+                <span asp-validation-for="Basic" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Housing" class="form-label"></label>
+                <input asp-for="Housing" class="form-control" />
+                <span asp-validation-for="Housing" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Transport" class="form-label"></label>
+                <input asp-for="Transport" class="form-control" />
+                <span asp-validation-for="Transport" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Other" class="form-label"></label>
+                <input asp-for="Other" class="form-control" />
+                <span asp-validation-for="Other" class="text-danger"></span>
+            </div>
+            <div class="col-12 form-check ms-2">
+                <input asp-for="JoinsNhf" class="form-check-input" />
+                <label asp-for="JoinsNhf" class="form-check-label"></label>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header">Daily-paid staff only</div>
+        <div class="card-body">
+            <label asp-for="DailyRate" class="form-label"></label>
+            <input asp-for="DailyRate" class="form-control w-auto" />
+            <span asp-validation-for="DailyRate" class="text-danger"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

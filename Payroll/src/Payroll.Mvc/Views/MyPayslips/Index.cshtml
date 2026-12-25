@@ -1,0 +1,9 @@
+@model EmployeeDetailsViewModel
+@{
+    ViewData["Title"] = "My payslips";
+}
+
+<h1>My payslips</h1>
+<p>@Model.Profile.Name <span class="text-muted">@Model.Profile.StaffId</span>,
+    @Model.Profile.Department. Pay now: @Model.PayText.</p>
+<partial name="_Payslips" model="Model" />

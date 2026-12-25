@@ -1,0 +1,28 @@
+@model EmployeeFieldsForm
+@* A PARTIAL VIEW (Week 10): the fields the Add and Edit forms share, written
+   once. <partial name="_EmployeeFields" model="Model" /> puts it inside each
+   form; asp-for here still writes name="Name", so binding is the same. *@
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Department" class="form-label"></label>
+    <select asp-for="Department" asp-items="Model.Departments"
+            class="form-select">
+        <option value="">Choose a department</option>
+    </select>
+    <span asp-validation-for="Department" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="AnnualRent" class="form-label"></label>
+    <input asp-for="AnnualRent" class="form-control" />
+    <span asp-validation-for="AnnualRent" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Email" class="form-label"></label>
+    <input asp-for="Email" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Email" class="text-danger"></span>
+    <div class="form-text">Payslips go here: check it with the person.</div>
+</div>

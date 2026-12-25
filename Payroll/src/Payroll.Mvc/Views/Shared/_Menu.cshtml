@@ -1,0 +1,46 @@
+@inject IAuthorizationService Authorization
+@* The menu's items (Weeks 9, 11 and 12), without the box around them: the
+   layout decides whether they stand in a row or in a column *@
+@{
+    // Which menu item to mark: the controller that made this page
+    string current = ViewContext.RouteData.Values["controller"] as string ?? "";
+    string Active(string controller) =>
+        controller == current ? "nav-link active" : "nav-link";
+    // Week 11: a menu of what this person may open. It is a courtesy: the
+    // [Authorize] attributes do the refusing.
+    async Task<bool> MayAsync(string policy) =>
+        (await Authorization.AuthorizeAsync(User, policy)).Succeeded;
+}
+@if (await MayAsync(Policies.ReadStaff))
+{
+    <li class="nav-item">
+        <a class="@Active("Home")" asp-controller="Home"
+           asp-action="Index">Home</a>
+    </li>
+    <li class="nav-item">
+        <a class="@Active("Employees")"
+           asp-controller="Employees" asp-action="Index">Employees</a>
+    </li>
+}
+@if (await MayAsync(Policies.ReadPay))
+{
+    <li class="nav-item">
+        <a class="@Active("Dashboard")" asp-controller="Dashboard"
+           asp-action="Index">Dashboard</a>
+    </li>
+    <li class="nav-item">
+        <a class="@Active("Runs")" asp-controller="Runs"
+           asp-action="Index">Pay runs</a>
+    </li>
+    <li class="nav-item">
+        <a class="@Active("Reports")" asp-controller="Reports"
+           asp-action="Latest">Annual tax</a>
+    </li>
+}
+@if (await MayAsync(Policies.OwnPay))
+{
+    <li class="nav-item">
+        <a class="@Active("MyPayslips")"
+           asp-controller="MyPayslips" asp-action="Index">My payslips</a>
+    </li>
+}

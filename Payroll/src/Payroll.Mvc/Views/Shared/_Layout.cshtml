@@ -1,0 +1,60 @@
+@{
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sahel Fresh Foods payroll</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="navbar navbar-light bg-white border-bottom sticky-top px-3">
+        @if (signedIn)
+        {
+            @* Only below 992 px (d-lg-none): opens the menu over the page *@
+            <button type="button" class="btn btn-outline-secondary d-lg-none me-2"
+                    data-bs-toggle="offcanvas" data-bs-target="#menu"
+                    aria-controls="menu" aria-label="Open the menu">&#9776;</button>
+        }
+        <a class="navbar-brand me-auto" asp-controller="Home"
+           asp-action="Index">Sahel Fresh Foods payroll</a>
+        <partial name="_SignedIn" />
+    </header>
+    <div class="d-lg-flex">
+        @if (signedIn)
+        {
+            @* offcanvas-lg: a column beside the page from 992 px on; below
+               that, hidden until the button opens it *@
+            <aside class="offcanvas-lg offcanvas-start sidebar border-end"
+                   tabindex="-1" id="menu" aria-labelledby="menu-title">
+                <div class="offcanvas-header">
+                    <h2 class="offcanvas-title h5" id="menu-title">Menu</h2>
+                    <button type="button" class="btn-close" aria-label="Close"
+                            data-bs-dismiss="offcanvas" data-bs-target="#menu"></button>
+                </div>
+                <nav class="offcanvas-body p-lg-3" aria-label="Main">
+                    <ul class="nav nav-pills flex-column w-100">
+                        <partial name="_Menu" />
+                    </ul>
+                </nav>
+            </aside>
+        }
+        <div class="container-fluid content p-3 p-lg-4">
+            <main role="main" class="pb-3">
+                <partial name="_StatusMessage" />
+                @RenderBody()
+            </main>
+            <footer class="border-top pt-2 text-muted">
+                Sahel Fresh Foods Ltd (fictional) - Week 14 Track A
+            </footer>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

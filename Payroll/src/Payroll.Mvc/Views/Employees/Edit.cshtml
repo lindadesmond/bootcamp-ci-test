@@ -1,0 +1,24 @@
+@model EditEmployeeForm
+@{
+    ViewData["Title"] = $"Edit {Model.StaffId}";
+}
+
+<p><a asp-action="Details" asp-route-id="@Model.StaffId">&larr; Back</a></p>
+<h1>Edit <small class="text-muted">@Model.StaffId</small></h1>
+<p class="text-muted">
+    The staff id, hire date and pay are not corrected here: a pay rise is a
+    new pay record from a date, not an edit.
+</p>
+
+<form asp-action="Edit" asp-route-id="@Model.StaffId" method="post"
+      class="col-lg-6" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <partial name="_EmployeeFields" model="Model" />
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Details" asp-route-id="@Model.StaffId"
+       class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

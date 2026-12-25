@@ -1,0 +1,22 @@
+@model UploadForm
+@* enctype: without it the browser posts only the file's NAME. accept only
+   helps people choose; the server decides (DocumentRules). *@
+<form asp-action="Index" asp-route-id="@ViewData["StaffId"]" method="post"
+      enctype="multipart/form-data" class="col-lg-6" novalidate>
+    <div class="mb-3">
+        <label asp-for="File" class="form-label"></label>
+        <input asp-for="File" class="form-control"
+               accept=".pdf,.png,.jpg,.jpeg" />
+        <span asp-validation-for="File" class="text-danger"></span>
+        <div class="form-text">PDF, PNG or JPG, up to 2 MB.</div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Kind" class="form-label"></label>
+        <select asp-for="Kind" class="form-select"
+                asp-items="Html.GetEnumSelectList<DocumentKind>()">
+            <option value="">Choose</option>
+        </select>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload</button>
+</form>

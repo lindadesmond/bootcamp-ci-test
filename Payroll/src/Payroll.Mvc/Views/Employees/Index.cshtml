@@ -1,0 +1,146 @@
+@model EmployeeListViewModel
+@{
+    ViewData["Title"] = "Employees";
+    Page<EmployeeSummary> list = Model.Page;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/lib/datatables/css/dataTables.bootstrap5.min.css" />
+}
+
+<h1>Employees</h1>
+@if (Model.CanChange)
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary btn-sm">Add an employee</a>
+    </p>
+}
+
+@* method="get": the filters go in the query string, so a filtered page can
+   be bookmarked or shared. Nothing is changed, so no POST is needed.
+   Week 12: data-no-js marks what DataTables does instead (employees.js
+   removes it); without JavaScript the page still works. *@
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-sm-4">
+        <label for="department" class="form-label">Department</label>
+        <select id="department" name="department" class="form-select"
+                asp-items="Model.Departments">
+            <option value="">All departments</option>
+        </select>
+    </div>
+    <div class="col-sm-5" data-no-js>
+        <label for="q" class="form-label">Name or staff id</label>
+        <input id="q" name="q" value="@Model.Search" class="form-control"
+               maxlength="50" placeholder="e.g. Obi or SF0" />
+    </div>
+    <div class="col-sm-3 d-flex align-items-end gap-2" data-no-js>
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (Model.IsFiltered)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+<div id="message-area" class="text-danger" role="alert"></div>
+<p class="text-muted" data-no-js id="count">
+    @list.TotalCount @(list.TotalCount == 1 ? "employee" : "employees")
+    @if (Model.Department is not null)
+    {
+        <text>in @Model.Department</text>
+    }
+    @if (Model.Search is not null)
+    {
+        <text>matching &ldquo;@Model.Search&rdquo;</text>
+    }
+</p>
+
+@if (list.Items.Count == 0)
+{
+    <div class="alert alert-info">Nobody matches. Try fewer letters, or
+        another department.</div>
+}
+else
+{
+    <table class="table table-hover w-100" id="employees"
+           data-search="@Model.Search" data-can-change="@Model.CanChange">
+        <thead class="table-light">
+            <tr>
+                <th>Staff id</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Kind</th>
+                <th>Status</th>
+                <th>Hired</th>
+                @if (Model.CanChange)
+                {
+                    <th></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (EmployeeSummary e in list.Items)
+            {
+                <tr class="@(e.Status == "Exited" ? "text-muted" : "")">
+                    <td>
+                        <a asp-action="Details" asp-route-id="@e.StaffId">@e.StaffId</a>
+                    </td>
+                    <td>@e.Name</td>
+                    <td>@e.Department</td>
+                    <td>@e.Kind</td>
+                    <td>@e.Status</td>
+                    <td>@e.HireDate.ToString("d MMM yyyy")</td>
+                    @if (Model.CanChange)
+                    {
+                        <td>
+                            @if (e.Status != "Exited")
+                            {
+                                <a asp-action="Edit" asp-route-id="@e.StaffId"
+                                   class="btn btn-outline-primary btn-sm">Edit</a>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (list.TotalPages > 1)
+{
+    <nav aria-label="Pages" data-no-js>
+        <ul class="pagination">
+            <li class="page-item @(list.HasPrevious ? "" : "disabled")">
+                <a class="page-link" asp-action="Index"
+                   asp-all-route-data="Model.RouteFor(list.PageNumber - 1)"
+                   >Previous</a>
+            </li>
+            @for (int n = 1; n <= list.TotalPages; n++)
+            {
+                <li class="page-item @(n == list.PageNumber ? "active" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-all-route-data="Model.RouteFor(n)">@n</a>
+                </li>
+            }
+            <li class="page-item @(list.HasNext ? "" : "disabled")">
+                <a class="page-link" asp-action="Index"
+                   asp-all-route-data="Model.RouteFor(list.PageNumber + 1)"
+                   >Next</a>
+            </li>
+        </ul>
+    </nav>
+}
+
+@if (Model.CanChange)
+{
+    <div class="modal fade" id="edit-dialog" tabindex="-1"
+         aria-labelledby="edit-title">
+        <div class="modal-dialog"><div class="modal-content"></div></div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/datatables/js/dataTables.min.js"></script>
+    <script src="~/lib/datatables/js/dataTables.bootstrap5.min.js"></script>
+    <script type="module" src="~/js/employees.js" asp-append-version="true"></script>
+}
