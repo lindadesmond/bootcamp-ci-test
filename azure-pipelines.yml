@@ -62,7 +62,7 @@ stages:
           - checkout: self
             clean: true
           - script: >-
-              dotnet publish src/Payroll.Mvc -c $(configuration)
+              dotnet publish src/Payroll.Web -c $(configuration)
               -o "$(Build.ArtifactStagingDirectory)/web"
             displayName: Publish
             workingDirectory: Payroll
