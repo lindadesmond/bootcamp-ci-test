@@ -1,6 +1,0 @@
-@* Week 10: the message a POST left for the next page (Post/Redirect/Get).
-   TempData keeps a value for ONE more request, then forgets it. *@
-@if (TempData["Message"] is string message)
-{
-    <div class="alert alert-success" role="status" id="message">@message</div>
-}

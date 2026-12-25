@@ -1,0 +1,42 @@
+# Three jobs: what happens to the others when one is red?
+name: 02 Needs
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      result:
+        description: Shall the first job be green or red?
+        type: choice
+        options: [red, green]
+
+permissions:
+  contents: read
+
+jobs:
+  first:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      RESULT: ${{ inputs.result }}
+    steps:
+      - run: test "$RESULT" = "green"    # no? Then this step is red
+
+  careless:                   # is skipped, and GitHub calls that "success"
+    needs: first
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "everything is fine"
+
+  careful:                    # always runs, and looks
+    needs: first
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      FIRST: ${{ needs.first.result }}
+    steps:
+      - run: |
+          echo "first: $FIRST"
+          test "$FIRST" = "success"

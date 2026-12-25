@@ -1,7 +1,0 @@
-StaffId,Name,Department,Status,HireDate,ExitDate,DailyRate,DaysWorked,AnnualRent
-CW001,Sunday Okon,Warehouse,Active,2025-11-03,,6500,22,0
-CW002,Aisha Danjuma,Warehouse,Active,2026-06-01,,3000,20,0
-CW003,Chinedu Eke,Warehouse,Active,2027-01-20,,6000,15,360000
-CW004,Garba Idris,Warehouse,Suspended,2024-02-12,,5500,0,0
-CW005,Blessing Udo,Warehouse,Exited,2023-09-04,2027-01-10,7000,8,0
-CW006,Tope Ajayi,Warehouse,Active,2026-08-17,,6000,22,0

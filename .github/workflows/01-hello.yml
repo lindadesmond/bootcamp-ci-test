@@ -1,0 +1,31 @@
+# The smallest useful pipeline. In GitHub: Actions, "01 Hello", Run workflow.
+name: 01 Hello
+
+on:
+  push:
+  workflow_dispatch:          # a button, to start it by hand
+
+permissions:
+  contents: read
+
+jobs:
+  hello:
+    runs-on: ubuntu-26.04     # a new, empty computer, just for this job
+    timeout-minutes: 5
+    steps:
+      - name: Who am I?
+        run: |
+          echo "I am a $(uname) computer with $(nproc) processors"
+          echo "My folder is empty: $(ls | wc -l) files"
+
+      - uses: actions/checkout@v7
+
+      - name: Now our files are here
+        run: ls
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: The tests
+        run: dotnet run PensionTests.cs
