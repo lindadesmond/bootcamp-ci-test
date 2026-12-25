@@ -1,0 +1,24 @@
+name: Lock
+on: { push: { branches: [lockfile] } }
+permissions: { contents: read }
+jobs:
+  lock:
+    runs-on: ubuntu-26.04
+    strategy: { fail-fast: false, matrix: { how: [update, install, fresh] } }
+    defaults: { run: { working-directory: payroll-portal } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - if: matrix.how == 'update'
+        run: npm install --package-lock-only
+      - if: matrix.how == 'install'
+        run: npm install && rm -rf node_modules
+      - if: matrix.how == 'fresh'
+        run: rm package-lock.json && npm install --package-lock-only
+      - run: git diff --stat
+      - uses: actions/upload-artifact@v7
+        with: { name: "lock-${{ matrix.how }}", path: payroll-portal/package-lock.json }
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build
