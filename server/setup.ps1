@@ -127,13 +127,15 @@ function New-Https {
         Where-Object { $_.FriendlyName -eq 'Payroll' -and
             $_.NotAfter -gt (Get-Date).AddDays(30) } | Select-Object -First 1
     if (-not $mine) {
-        $ip = (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway |
-            Select-Object -First 1).IPv4Address.IPAddress
+        # Every address of this computer: cable, Wi-Fi, hotspot
+        $ips = [Net.Dns]::GetHostAddresses($name) |
+            Where-Object AddressFamily -eq InterNetwork |
+            ForEach-Object { "&IPAddress=$_" }
         $mine = New-SelfSignedCertificate -FriendlyName Payroll `
             -CertStoreLocation Cert:\LocalMachine\My -Subject "CN=$name" `
             -NotAfter (Get-Date).AddMonths(12) -TextExtension @(
                 "2.5.29.17={text}DNS=$name&DNS=$name.local&" +
-                "DNS=localhost&IPAddress=$ip")
+                "DNS=localhost" + (-join $ips))
     }
     # Whoever trusts this file sees no warning. It holds no private key
     Export-Certificate -Cert $mine -FilePath "$Root\payroll.cer" | Out-Null

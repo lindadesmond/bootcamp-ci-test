@@ -55,7 +55,7 @@ function New-PayrollSite {
     #    Track A shows releases\$Version\web, Track B ...\portal
     # c) Track B: New-WebApplication backend, for the API in ...\web
     # d) anonymousAuthentication: userName empty (booklet 1.6)
-    # e) Restart-WebAppPool
+    # e) Restart-Pool (it is in server.ps1)
     throw 'TODO: New-PayrollSite'
 }
 

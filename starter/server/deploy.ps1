@@ -32,7 +32,7 @@ function Update-Database {
 # ---- TODO 8c: switch; look; and back when it is not well ----
 function Switch-To([string] $To) {
     # The site (and for Track B the application backend) shows another folder:
-    # Set-ItemProperty ... physicalPath. Then Restart-WebAppPool
+    # Set-ItemProperty ... physicalPath. Then Restart-Pool (server.ps1)
     throw 'TODO: Switch-To'
 }
 
