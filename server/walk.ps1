@@ -44,7 +44,7 @@ if ($b) {
   function Token($u) { [regex]::Match((curl.exe -sk -b C:\dl\c.txt -c C:\dl\c.txt $u | Out-String),'__RequestVerificationToken"[^>]*value="([^"]+)"').Groups[1].Value }
   function Upload { $k = Token "https://localhost/employees/$id/documents"
     $o = curl.exe -sk -b C:\dl\c.txt -c C:\dl\c.txt -w 'STATUS %{http_code}' -F "File=@C:\dl\letter.pdf;type=application/pdf" -F Kind=0 --form-string "__RequestVerificationToken=$k" "https://localhost/employees/$id/documents" | Out-String
-    "upload: $(($o -replace '(?s)<head.*?</head>','' -replace '<[^>]+>',' ' -replace '\s+',' ').Trim())".Substring(0,300) }
+    "upload: $(($o -replace '(?s)<head.*?</head>','' -replace '<[^>]+>',' ' -replace '\s+',' ').Trim())" }
   $k = Token 'https://localhost/account/sign-in'
   curl.exe -sk -b C:\dl\c.txt -c C:\dl\c.txt -o NUL -w 'signed in: %{http_code} %{redirect_url}\n' --data-urlencode "UserName=test.hr" --data-urlencode "Password=Correct-Horse-27" --data-urlencode "__RequestVerificationToken=$k" https://localhost/account/sign-in
   Restart-Pool
@@ -66,8 +66,19 @@ $bak = Get-ChildItem "$Root\backups\*.bak" | Sort-Object LastWriteTime | Select-
 $dir = Invoke-Sql "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))"
 Invoke-Sql "RESTORE DATABASE SahelPayrollTest FROM DISK = '$($bak.FullName)' WITH MOVE '$Database' TO '${dir}SahelPayrollTest.mdf', MOVE '${Database}_log' TO '${dir}SahelPayrollTest_log.ldf'"
 "restored: $(Invoke-Sql -In SahelPayrollTest 'SELECT COUNT(*) FROM Employees') live: $(Invoke-Sql -In $Database 'SELECT COUNT(*) FROM Employees')"
-Say 'who runs it'; Get-CimInstance Win32_Process -Filter "Name='w3wp.exe'" | ForEach-Object { (Invoke-CimMethod $_ GetOwner).User }
+Say 'who runs it'; Get-CimInstance Win32_Process -Filter "Name='w3wp.exe'" | ForEach-Object { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }
 Say 'back'; & "$PSScriptRoot\deploy.ps1" -Version $old -Back; Show 'https://localhost/'
 & "$PSScriptRoot\deploy.ps1" -Version $new -Back; Show 'https://localhost/'
 Get-ChildItem C:\inetpub\logs\LogFiles -Recurse -File | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 6 }
+Say 'who am i'
+Import-Module WebAdministration
+dotnet publish "$PSScriptRoot\..\who\WhoAmI.cs" -o C:\who-am-i | Select-Object -Last 1
+New-WebAppPool WhoAmI | Out-Null; New-Website WhoAmI -Port 8081 -PhysicalPath C:\who-am-i -ApplicationPool WhoAmI | Out-Null; Start-Sleep 2
+(Get-Page 'http://localhost:8081/').Text
+icacls C:\who-am-i
+Set-ItemProperty IIS:\AppPools\WhoAmI processModel.identityType LocalSystem; Start-Sleep 3; (Get-Page 'http://localhost:8081/').Text
+Set-ItemProperty IIS:\AppPools\WhoAmI processModel.identityType ApplicationPoolIdentity
+Set-Content C:\who-am-i\break.txt x; $since = Get-Date; Stop-WebAppPool WhoAmI; Start-Sleep 3; Start-WebAppPool WhoAmI; Show 'http://localhost:8081/'
+Get-EventLog Application -After $since | Where-Object { $_.Source -match 'IIS|\.NET' } | Select-Object -First 4 | ForEach-Object { "EVENT $($_.Source) $($_.EntryType) $($_.EventID): $($_.Message)" }
+Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='IIS AspNetCore Module V2' } -MaxEvents 2 | Format-List TimeCreated, Id, LevelDisplayName
 exit 0

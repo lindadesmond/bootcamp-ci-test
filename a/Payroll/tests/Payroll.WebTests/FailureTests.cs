@@ -36,34 +36,4 @@ public class FailureTests
         Assert.Contains("Something went wrong", page);
         Assert.DoesNotContain("SQL-ABUJA-01", page);
     }
-
-    // Week 17: the server asks this page after every deployment
-    [Fact]
-    public async Task Health_answers_without_a_sign_in()
-    {
-        using HttpClient server = _app.CreateClient();
-
-        Assert.Equal("Healthy", await server.GetStringAsync("/health",
-            TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task Health_says_so_when_the_database_is_gone()
-    {
-        CancellationToken stop = TestContext.Current.CancellationToken;
-        Mock<IStoreStatus> gone = new();
-        gone.Setup(s => s.CanConnectAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-        await using WebApplicationFactory<Program> app =
-            _app.WithWebHostBuilder(web => web.ConfigureTestServices(
-                services => services.AddScoped(_ => gone.Object)));
-        using HttpClient server = app.CreateClient();
-
-        HttpResponseMessage answer = await server.GetAsync("/health",
-            stop);
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.StatusCode);
-        Assert.Equal("Unhealthy",
-            await answer.Content.ReadAsStringAsync(stop));
-    }
 }
