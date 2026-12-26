@@ -66,7 +66,8 @@ function New-Database {
 function Set-Setting([string] $Name, [string] $Value) {
     $list = "system.applicationHost/applicationPools/" +
         "add[@name='$PoolName']/environmentVariables"
-    $there = @{ PSPath = 'MACHINE/WEBROOT/APPHOST'; Filter = $list; Name = '.' }
+    $there = @{ PSPath = 'MACHINE/WEBROOT/APPHOST'
+        Filter = $list; Name = '.' }
     Remove-WebConfigurationProperty @there -AtElement @{ name = $Name } `
         -ErrorAction SilentlyContinue -WarningAction SilentlyContinue
     Add-WebConfigurationProperty @there -Value @{

@@ -34,7 +34,8 @@ function Update-Database {
     # SQL Server writes this file itself, with its own account
     $folder = Invoke-Sql ("SELECT CAST(SERVERPROPERTY(" +
         "'InstanceDefaultBackupPath') AS nvarchar(400))")
-    Invoke-Sql "BACKUP DATABASE [$Database] TO DISK = '$folder\$file' WITH CHECKSUM"
+    Invoke-Sql ("BACKUP DATABASE [$Database] " +
+        "TO DISK = '$folder\$file' WITH CHECKSUM")
     Move-Item "$folder\$file" "$Root\backups\"
     Write-Host "2. Backup: $Root\backups\$file"
 

@@ -5,6 +5,9 @@ trap { "TRAP line $($_.InvocationInfo.ScriptLineNumber): $_"; continue }
 function Say($t) { Write-Host "`n##### $t" }
 function Show($u) { $p = Get-Page $u; $x = ($p.Text -replace '(?s)<style.*?</style>','' -replace '<[^>]+>',' ' -replace '\s+',' ').Trim()
   Write-Host "$u -> $($p.Status) $($p.Location) | $($x.Substring(0,[Math]::Min(420,$x.Length)))" }
+Say 'parse'
+Get-ChildItem "$PSScriptRoot\..\starter", "$PSScriptRoot\..\$env:T\server" -Recurse -Filter *.ps1 | ForEach-Object { $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e); "$($_.Name): $($e.Count) mistakes" }
+try { & "$PSScriptRoot\..\starter\server\setup.ps1" -Step 2 } catch { "STARTER: $_" }
 Say 'unpack old'
 New-Item "$Root\releases\$old" -ItemType Directory -Force | Out-Null
 foreach ($x in 'web','cli','portal') { $z = "C:\dl\old\payroll-$x-$old.zip"; if (Test-Path $z) { Expand-Archive $z "$Root\releases\$old\$x" } }
