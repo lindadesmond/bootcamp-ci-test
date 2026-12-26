@@ -53,11 +53,12 @@ Check 'the certificate has the name of this computer, for 30 days or more' {
 Check 'http:// is sent on to https://' {
     $page = Get-Page 'http://localhost/health'
     $page.Status -in 301, 308 -and $page.Location -like 'https://*' }
-Check 'an unknown address gets our page, a missing file a 404' {
+Check 'F5 on a page: the portal, or the way to sign in' {
     $page = Get-Page 'https://localhost/runs/2027-03'
     $file = Get-Page 'https://localhost/main-GONE.js'
-    $ours = $page.Text -match 'Sahel Fresh Foods'
-    $ours -and $file.Status -eq 404 }
+    if ($portal) {
+        $page.Text -match 'Sahel Fresh Foods' -and $file.Status -eq 404 }
+    else { $page.Location -like '*/account/sign-in*' } }
 
 Write-Host 'Every day (TODOs 8 to 10)'
 Check "$health says Healthy: app and database" {

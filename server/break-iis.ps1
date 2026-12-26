@@ -26,9 +26,7 @@ function Repair-All {
         name = 'ConnectionStrings__Payroll'; value = $Connection }
     Invoke-Sql "ALTER LOGIN [$PoolUser] ENABLE"
     icacls "$Root\data" /grant:r "${PoolUser}:(OI)(CI)M" | Out-Null
-    if ((Get-WebAppPoolState $PoolName).Value -ne 'Started') {
-        Start-WebAppPool $PoolName }
-    Restart-WebAppPool $PoolName
+    Restart-Pool
     Remove-Item $safe -Recurse
 }
 
@@ -46,12 +44,12 @@ switch ($Case) {
             '<payrollCache on="true" /></system.webServer>') }
     3 { Remove-WebConfigurationProperty @server `
             -AtElement @{ name = 'ConnectionStrings__Payroll' }
-        Restart-WebAppPool $PoolName }
+        Restart-Pool }
     4 { $json = Get-Content "$app.runtimeconfig.json" -Raw
         Set-Content "$app.runtimeconfig.json" ($json -replace '11\.0\.0', '12.0.0')
-        Restart-WebAppPool $PoolName }
+        Restart-Pool }
     5 { Invoke-Sql "ALTER LOGIN [$PoolUser] DISABLE"
-        Restart-WebAppPool $PoolName }
+        Restart-Pool }
     6 { if ($portal) {
             Set-Content "$path\config.json" '{ "apiUrl": "/api" }' }
         else { icacls "$Root\data" /grant:r "${PoolUser}:(OI)(CI)RX" | Out-Null } }

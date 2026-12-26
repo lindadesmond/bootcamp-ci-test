@@ -114,7 +114,7 @@ function New-PayrollSite {
     Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' `
         -Location $SiteName -Name userName -Value '' `
         -Filter system.webServer/security/authentication/anonymousAuthentication
-    Restart-WebAppPool $PoolName
+    Restart-Pool
     Write-Host "Step 4: the site $SiteName shows $Version"
 }
 

@@ -41,7 +41,7 @@ function Update-Database {
     $env:ConnectionStrings__Payroll = $Connection
     # As YOU: the app itself may not change tables
     dotnet "$release\cli\Payroll.Cli.dll" db migrate | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw 'The migration failed: nothing is changed' }
+    if ($LASTEXITCODE -ne 0) { throw 'The migration failed.' }
     Write-Host '3. The database is up to date'
 }
 
@@ -54,7 +54,7 @@ function Switch-To([string] $To) {
         Set-ItemProperty "IIS:\Sites\$SiteName\backend" physicalPath `
             "$Root\releases\$To\web"
     }
-    Restart-WebAppPool $PoolName
+    Restart-Pool
 }
 
 function Get-Current {
@@ -81,10 +81,14 @@ if ($Back) {
 }
 $old = Get-Current
 Expand-Release
-Update-Database
-Switch-To $Version
-if (-not (Test-Healthy $Version)) {
-    Switch-To $old
-    throw "$Version is not well. $old is back."
+try {
+    Update-Database
+    Switch-To $Version
+    if (-not (Test-Healthy $Version)) { throw 'It is not well.' }
+}
+catch {
+    if ((Get-Current) -ne $old) { Switch-To $old }
+    Remove-Item $release -Recurse           # so that you can try again
+    throw "$Version is not live, $old is. $_"
 }
 Write-Host "4. $SiteName shows $Version. Before: $old"

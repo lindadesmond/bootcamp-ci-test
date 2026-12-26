@@ -1,4 +1,4 @@
-# server.ps1 - the names that all the other scripts use, and three helpers.
+# server.ps1 - the names that all the other scripts use, and four helpers.
 # Given to you. Change a name HERE, not in five places.
 $ErrorActionPreference = 'Stop'
 
@@ -58,6 +58,20 @@ function Get-Page([string] $Url) {
         Text = $reader.ReadToEnd() }
     $answer.Dispose()
     return $page
+}
+
+# Off, and on again. Restart-WebAppPool is gentler, but its new process can
+# begin a moment too early, with the settings of before
+function Restart-Pool {
+    if ((Get-WebAppPoolState $PoolName).Value -eq 'Started') {
+        Stop-WebAppPool $PoolName
+    }
+    foreach ($wait in 1..60) {
+        if ((Get-WebAppPoolState $PoolName).Value -eq 'Stopped') { break }
+        Start-Sleep -Milliseconds 500
+    }
+    Start-Sleep -Seconds 1
+    Start-WebAppPool $PoolName
 }
 
 # Track B has a portal in its release: then the API lives under /backend
