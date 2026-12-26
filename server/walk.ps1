@@ -33,6 +33,7 @@ Say 'install URL Rewrite, deploy the same again'
 Start-Process msiexec '/i C:\dl\rewrite.msi /quiet /norestart' -Wait
 try { & "$PSScriptRoot\deploy.ps1" -Version $new -From C:\dl\new } catch { "THROWN: $_" }
 Show 'http://localhost/runs/2027-03?x=1'; Show 'https://localhost/'; Show 'https://localhost/health'; Show 'https://localhost/backend/health'; Show 'https://localhost/runs/2027-03'; Show 'https://localhost/main-GONE.js'
+if (-not $b) { foreach ($f in 'lib/bootstrap/dist/css/bootstrap.min.css','lib/jquery/dist/jquery.min.js') { "$f $(curl.exe -sk -o NUL -w '%{http_code} %{size_download}' https://localhost/$f)" } }
 curl.exe -skI https://localhost/ | Select-Object -First 20
 Say 'sign in, use, recycle'
 $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
